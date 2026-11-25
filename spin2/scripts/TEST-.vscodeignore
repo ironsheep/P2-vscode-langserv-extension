@@ -16,6 +16,7 @@ TEST-P2-TERM/**
 EarlyTesting/
 HOLD/
 REF-CHK/
+ERROR-RPTS-NO-COMMIT/
 EarlyTesting.md
 INSTALL.md
 CLAUDE.md
