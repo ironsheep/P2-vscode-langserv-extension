@@ -133,6 +133,22 @@ RUN cd /tmp/pnut \
     && cd / && rm -rf /tmp/pnut \
     && pnut-ts --version
 
+# --- FlexProp CLI (flexspin / flexcc / loadp2 / proploader) ------------------
+# linux-arm64 build of the FlexProp command-line tools (statically linked, no
+# Tcl/Tk GUI), from a gitignored zip like pnut-ts above. Unpacks to
+# /opt/flexprop (bin/ + include/; flexspin finds include/ next to bin/) and
+# puts /opt/flexprop/bin on PATH. Only flexspin/flexcc are useful here:
+# loadp2/proploader need a P2 attached.
+COPY flexprop-linux-arm64-*.zip /tmp/flexprop/
+RUN cd /tmp/flexprop \
+    && ZIP="$(ls flexprop-linux-arm64-*.zip | sort -V | tail -1)" \
+    && echo "Baking FlexProp from ${ZIP}" \
+    && rm -rf /opt/flexprop \
+    && unzip -oq "$ZIP" -d /opt \
+    && cd / && rm -rf /tmp/flexprop \
+    && /opt/flexprop/bin/flexspin --version
+ENV PATH="/opt/flexprop/bin:${PATH}"
+
 # --- vsce, for packaging the .vsix (was: sudo npm i -g in postCreate) --------
 RUN npm install -g @vscode/vsce
 
