@@ -558,10 +558,8 @@ function formatDatDataLines(
 
   if (dataLines.length === 0) return;
 
-  // Data-only DAT sections indent labels to the first tabstop (like CON/VAR/OBJ).
-  // DAT sections containing PASM (ORG regions) keep labels at column 0.
-  const dataOnly = orgRegions.length === 0;
-  const labelIndent = dataOnly ? (tabStops.length > 0 ? tabStops[0] : 8) : 0;
+  // DAT labels are at column 0 in every DAT section, with or without ORG regions, and
+  // the type column follows the same rule as data lines inside an ORG region.
 
   // Two-pass alignment for DAT data lines
   let maxLabelWidth = 0;
@@ -577,11 +575,12 @@ function formatDatDataLines(
   if (commentGap > 0) {
     // Non-elastic: content-driven layout
     const gap = commentGap / 2; // indentSize
-    typeCol = maxLabelWidth > 0 ? labelIndent + maxLabelWidth + gap : labelIndent + gap;
+    typeCol = maxLabelWidth + gap;
     valueCol = maxTypeWidth > 0 ? typeCol + maxTypeWidth + gap : typeCol;
   } else {
     // Elastic: tabstop-snapped layout
-    typeCol = maxLabelWidth > 0 ? snapToNextTabstop(labelIndent + maxLabelWidth, tabStops) : tabStops.length > 1 ? tabStops[1] : 14;
+    const defaultTypeCol = tabStops.length > 1 ? tabStops[1] : 14;
+    typeCol = maxLabelWidth >= defaultTypeCol ? snapToNextTabstop(maxLabelWidth, tabStops) : defaultTypeCol;
     valueCol = snapToNextTabstop(typeCol + maxTypeWidth, tabStops);
   }
 
@@ -594,7 +593,7 @@ function formatDatDataLines(
   const commentCol = computeBlockCommentColumn(contentEndCols, tabStops, commentGap);
 
   for (const d of dataLines) {
-    let formatted = ' '.repeat(labelIndent) + d.label;
+    let formatted = d.label;
     formatted = padToColumn(formatted, typeCol) + d.type;
     if (d.value.length > 0) {
       formatted = padToColumn(formatted, valueCol) + d.value;
@@ -605,7 +604,7 @@ function formatDatDataLines(
     lines[d.lineIdx] = formatted;
   }
 
-  // Align non-col-0 full-line comments outside ORG regions to the label indent.
+  // Move non-col-0 full-line comments outside ORG regions to column 0, where labels are.
   // Use curly-block scan to skip { } content while allowing ' groups through.
   const curlyBlockLinesData = findCurlyBlockCommentLines(lines, startLine, endLine);
   for (let i = startLine; i <= endLine; i++) {
@@ -617,8 +616,7 @@ function formatDatDataLines(
     if (/^dat\b/i.test(trimmed)) continue;
     // Column-0 comments are section headers — leave them
     if (isColumnZero(lines[i])) continue;
-    // Align to the label indent position (where data content starts)
-    lines[i] = ' '.repeat(labelIndent) + trimmed;
+    lines[i] = trimmed;
   }
 }
 

@@ -49,7 +49,7 @@ describe('Formatter: tab compression saves space', function () {
 
   it('keeps two spaces when a tab and a space would be the same length', function () {
     // Starting at column 7 the run needs a tab for one space, then one more space
-    assert.strictEqual(lineFrom('DAT\n  abcde  LONG    0\n', 'abcde'), '  abcde  LONG  0');
+    assert.strictEqual(lineFrom('DAT\n  abcdefg  LONG    0\n', 'abcdefg'), 'abcdefg  LONG  0');
   });
 
   it('uses a tab where it makes the line shorter', function () {

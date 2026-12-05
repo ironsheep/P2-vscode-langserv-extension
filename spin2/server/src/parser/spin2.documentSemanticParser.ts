@@ -468,7 +468,8 @@ export class Spin2DocumentSemanticParser {
       }
       /*
 		  this._logMessage(
-			`  -- pre-scan Ln#${lineNbr} CHK3 line2Proc=(${bHaveLineToProcess}), continued=(${isLineContinued}), nonStringLine=[${nonStringLine}](${nonStringLine.length})`
+			`  -- pre-scan Ln#${lineNbr} CHK3 line2Proc=(${bHaveLineToProcess}), continued=(${isLineContinued}), ` +
+				`nonStringLine=[${nonStringLine}](${nonStringLine.length})`
 		  );
 		  //*/
 
@@ -1255,7 +1256,8 @@ export class Spin2DocumentSemanticParser {
       }
       /*
       this._logMessage(
-        `  -- colorize Ln#${lineNbr} CHK3 line2Proc=(${bHaveLineToProcess}), continued=(${isLineContinued}), nonStringLine=[${nonStringLine}](${nonStringLine.length})`
+        `  -- colorize Ln#${lineNbr} CHK3 line2Proc=(${bHaveLineToProcess}), continued=(${isLineContinued}), ` +
+        `nonStringLine=[${nonStringLine}](${nonStringLine.length})`
 	  );
 	  //*/
       const singleLineParts: string[] = trimmedNonCommentLine.split(/[ \t]/).filter(Boolean);
@@ -6220,7 +6222,8 @@ export class Spin2DocumentSemanticParser {
       // BUGFIX Handle line with empty after ':=' assignment operator
 
       let assignmentRHSStr: string = currSingleLineOffset < multiLineSet.line.length - 1 ? multiLineSet.line.substring(currSingleLineOffset) : '';
-      //let preCleanAssignmentRHSStr = assignmentRHSStr.length > 0 ? this.parseUtils.getNonInlineCommentLine(assignmentRHSStr).replace('..', '  ') : '';
+      //let preCleanAssignmentRHSStr = assignmentRHSStr.length > 0 ? this.parseUtils.getNonInlineCommentLine(assignmentRHSStr)
+      //  .replace('..', '  ') : '';
       let preCleanAssignmentRHSStr = assignmentRHSStr.length > 0 ? this.parseUtils.getNonInlineCommentLine(assignmentRHSStr) : '';
       this._logSPIN(`  -- rptSPIN()  assignmentRHSStr=[${assignmentRHSStr}](${assignmentRHSStr.length}), assignmentOffset=(${assignmentOffset})`);
 
@@ -6270,7 +6273,8 @@ export class Spin2DocumentSemanticParser {
               let structRefOffset: number = assignmentRHSStr.indexOf(refString);
               assignmentRHSStr = assignmentRHSStr.substring(structRefOffset + refString.length);
               structRefOffset = preCleanAssignmentRHSStr.indexOf(refString);
-              preCleanAssignmentRHSStr = preCleanAssignmentRHSStr.substring(structRefOffset + refString.length); // this gets used after the following object test
+              // this gets used after the following object test
+              preCleanAssignmentRHSStr = preCleanAssignmentRHSStr.substring(structRefOffset + refString.length);
               this._logSPIN(
                 `  -- rptSPIN() AFTER StructREF assignmentRHSStr=[${assignmentRHSStr}](${assignmentRHSStr.length}), preCleanAssignmentRHSStr=[${preCleanAssignmentRHSStr}](${preCleanAssignmentRHSStr.length})`
               );
@@ -9868,7 +9872,8 @@ export class Spin2DocumentSemanticParser {
             const closeParenOffset: number = nextString.indexOf(chrCloseParen, backTicOffset + 2); // +2 is past open paren
             if (closeParenOffset !== -1) {
               const ticParenLen: number = closeParenOffset - backTicOffset + 1;
-              //this._logMessage('  --  rdsqs closeParenOffset=[' + closeParenOffset + '], backTicOffset=[' + backTicOffset + '], ticParenLen=[' + ticParenLen + ']');
+              //this._logMessage('  --  rdsqs closeParenOffset=[' + closeParenOffset + '], backTicOffset=[' + backTicOffset + '], ' +
+              //  'ticParenLen=[' + ticParenLen + ']');
               backTicOffset = nextString.indexOf(chrBackTic, closeParenOffset);
               lineStrOffset += ticParenLen;
               // if we have another back-tic...
@@ -9937,7 +9942,8 @@ export class Spin2DocumentSemanticParser {
               const rightStr = nextString.substring(closeParenOffset + 1, currStrEndOffset + 1);
               const rightStrOffset: number = lineStrOffset + closeParenOffset + 1;
               //const leftOffset: number = closeParenOffset + 1;
-              //this._logMessage('  -- rightStr=(' + rightStrOffset + ')[' + rightStr + '] leftOffset=[' + leftOffset + '] currStrEndOffset=[' + currStrEndOffset + ']');
+              //this._logMessage('  -- rightStr=(' + rightStrOffset + ')[' + rightStr + '] leftOffset=[' + leftOffset + '] ' +
+              //  'currStrEndOffset=[' + currStrEndOffset + ']');
               // record the right edge string
               this._createAndRecordToken(tokenSet, line, lineIdx, rightStrOffset, rightStr.length, 'string', ['quoted', 'double']);
               searchOffset = closeParenOffset + leftStr.length + 1;
@@ -10375,7 +10381,8 @@ export class Spin2DocumentSemanticParser {
         debugNoStrings.indexOf('{{', commentOffset) !== -1 ||
         debugNoStrings.indexOf('}}', commentOffset) !== -1;
       //this._logMessage(
-      //  `  -- gNCL-RC()commentOffset=(${commentOffset}), bHvBlockComment=(${bHaveBlockComment}), bHvDocComment=(${bHaveDocComment}), debugNoStrings=[${debugNoStrings}](${debugNoStrings.length})`
+      //  `  -- gNCL-RC()commentOffset=(${commentOffset}), bHvBlockComment=(${bHaveBlockComment}), bHvDocComment=(${bHaveDocComment}), ` +
+      //  `debugNoStrings=[${debugNoStrings}](${debugNoStrings.length})`
       //);
       if (commentOffset !== -1) {
         const commentStr = line.substring(commentOffset);
@@ -10541,7 +10548,8 @@ export class Spin2DocumentSemanticParser {
           //this._logMessage("=> CMT: " + this._tokenString(newToken, line));
           tokenSet.push(newToken);
           //const comment: string = line.substring(commentOffset);
-          //this._logMessage(`  -- Ln#${lineIdx + 1} gNCL-RC()Recorded Comment [${comment}](${comment.length}) (${newToken.ptTokenType}[${newToken.ptTokenModifiers}])`);
+          //this._logMessage(`  -- Ln#${lineIdx + 1} gNCL-RC()Recorded Comment [${comment}](${comment.length}) ` +
+          //  `(${newToken.ptTokenType}[${newToken.ptTokenModifiers}])`);
         }
       }
     }

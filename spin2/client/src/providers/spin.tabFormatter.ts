@@ -347,7 +347,8 @@ export class Formatter {
       lineCount = lines.length;
       firstLine = selection.start.line;
       lastLine = selection.end.line;
-      //this.logMessage(` - (DBG) ${lineCount} lines: fm,to=[${firstLine}, ${lastLine}], allSelectedText=[${allSelectedText}](${allSelectedText.length}), lines=[${lines}](${lines.length})`);
+      //this.logMessage(` - (DBG) ${lineCount} lines: fm,to=[${firstLine}, ${lastLine}], `
+      //  + `allSelectedText=[${allSelectedText}](${allSelectedText.length}), lines=[${lines}](${lines.length})`);
       for (let currLineIdx: number = 0; currLineIdx < lines.length; currLineIdx++) {
         if (lines[currLineIdx].length == 0) {
           if (currLineIdx == lines.length - 1) {

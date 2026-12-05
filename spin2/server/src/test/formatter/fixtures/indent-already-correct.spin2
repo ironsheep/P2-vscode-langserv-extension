@@ -33,5 +33,5 @@ PUB helper(x) : y | scratch
 
 DAT
 
-  mydata   LONG  0
-  counter  LONG  0
+mydata	 LONG  0
+counter  LONG  0

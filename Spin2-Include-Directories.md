@@ -78,6 +78,8 @@ When you first open VS Code in a project directory that already has `.spin2` fil
 
 4. **Check the order.** If two directories contain a file with the same name, the one listed first wins. Use the arrow buttons to promote the directory you want the compiler to find first.
 
+   When the workspace holds several copies of a referenced file — build outputs, reference copies, archived versions — the scanner adds only the **nearest** copy: the one the fewest folder steps from the file that uses it. When a copy in a parent folder and a copy in a subfolder are equally near, the parent folder wins, since a copy further down is usually a build output or a reference. If the scanner picks the wrong copy, exclude the folder holding it.
+
 5. **Build.** The extension automatically generates the right `-I` flags. The language server is already using the discovered paths for hover help, navigation, and highlighting.
 
 This review step is important — it's the moment where you confirm the scanner's findings match your project's intent. A few seconds here can save you from a confusing build error later.
@@ -98,7 +100,7 @@ Any time you restructure your project — moving files, adding new folders, pull
 
 A common situation: you add a new `.spin2` file, or add a new OBJ reference, and the compiler suddenly can't find the referenced object. The language server might stop providing hover or navigation for it too. Here's how to get back on track:
 
-1. **Rescan.** Click **Refresh** in the Include Directories panel. The scanner discovers the new file's location and updates include paths accordingly.
+1. **Rescan.** Click **Refresh** in the Include Directories panel. The scanner discovers the new file's location and updates include paths accordingly. Files you already have open are re-checked right away, so their errors clear without closing and reopening them.
 
 2. **Check the tree.** After the rescan, expand the affected folder entry. The new directory should appear in its include list. If it doesn't, the referenced file may not exist yet, or it may be in an excluded directory.
 
@@ -118,7 +120,7 @@ First match wins. If you need to control which version of a file is used, adjust
 
 ## Tips
 
-- **Let auto mode do the work.** The scanner re-runs when files are created, deleted, or renamed in your workspace. Manual customization is there for edge cases — most of the time, auto discovery has you covered.
+- **Let auto mode do the work.** The scanner re-runs when files are created, deleted, or renamed in your workspace, and when you open a file in a folder it hasn't scanned yet — such as a project you just copied in. Manual customization is there for edge cases — most of the time, auto discovery has you covered.
 
 - **Exclude early.** Large directories of reference code or downloaded examples slow down scanning and can introduce unexpected matches. Exclude them right away.
 

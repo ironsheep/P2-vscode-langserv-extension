@@ -106,8 +106,10 @@ When the comment is a trailing comment (code precedes it), 2 spaces are placed b
 
 ### 1.10 PASM Instruction Case Normalization
 
-- `pasmInstructionCase` (default `"preserve"`): Normalize PASM mnemonics (`mov`, `add`, `jmp`, etc.) in DAT sections.
-- Applied only in DAT section lines.
+- `pasmInstructionCase` (default `"preserve"`): Normalize PASM mnemonics (`mov`, `add`, `jmp`, etc.) and assembler directives (`org`, `fit`, `res`, ...).
+- Applied to DAT lines and to inline `org`/`orgh` ... `end` lines in PUB/PRI methods, including the `org` and `end` lines.
+- Only the word in the mnemonic position is changed: after an optional label and an optional condition (`if_xxx`, `_ret_`). Operator words in operands or data values (`or`, `not`, `abs`) are Spin2 operators and are left alone, and a data line (`label BYTE value`) has no mnemonic.
+- Never reaches Spin2 code: built-in methods and operators that share a mnemonic's name (`cogid`, `locktry`, `lockrel`, `or`, `not`) follow `methodCase`, like every other built-in.
 - Skips full-line comments and block comment content.
 
 ---
@@ -189,29 +191,28 @@ OBJ
 
 **Lines**: `label  type  value`
 
-**Label indentation depends on whether the DAT section contains PASM:**
-
-- **Data-only DAT sections** (no ORG regions): Labels are indented to the first grid stop (e.g., col 2 with `indentSize=2`).
-- **DAT sections containing PASM** (has ORG regions): Labels stay at column 0.
+**Labels are at column 0 in every DAT section**, with or without ORG regions. (Through v2.12.2, a DAT section with no ORG indented its labels to the first stop. A section with PASM but no `org` was then classed as data-only, which moved its labels.)
 
 **Column alignment (non-elastic — content-driven):**
 - Type column: 1×`indentSize` past longest label.
 - Value column: 1×`indentSize` past longest type keyword.
 - Trailing comments: 2×`indentSize` past widest content.
 
-**Column alignment (elastic — tabstop-snapped):**
-- Type column: snapped to next tabstop after (label indent + longest label width).
+**Column alignment (elastic — tabstop-snapped):** the same rule as data lines inside an ORG region.
+- Type column: the second DAT tabstop, or the next tabstop past the longest label when the label reaches it.
 - Value column: snapped to next tabstop after (type column + max type width).
 - Trailing comments: snapped per profile.
 
 **Parsing**: After stripping whitespace, if the first token is NOT a type keyword (`byte`/`word`/`long`), it is treated as a label. Then the type keyword is expected.
 
+Full-line comments outside ORG regions that are not already at column 0 move to column 0, with the labels.
+
 **Example — data-only DAT** (indentSize=2):
 ```spin2
 DAT
-  s_Help  BYTE  13
-          BYTE  "text", 13
-          BYTE  0
+s_Help  BYTE  13
+        BYTE  "text", 13
+        BYTE  0
 ```
 
 ### 2.5 DAT Section — PASM Lines (ORG Regions)

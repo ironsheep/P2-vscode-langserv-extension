@@ -368,7 +368,8 @@ export class ContinuedLines {
         this.haveAllLines = true;
         this._finishLine();
       }
-      //this._logMessage(`    --- ContLn: addLine() line=[${nextLine}], lineIdx=(${lineIdx}),  nbrLines=(${this.rawLines.length}), haveAllLines=(${this.haveAllLines})`);
+      //this._logMessage(`    --- ContLn: addLine() line=[${nextLine}], lineIdx=(${lineIdx}),  nbrLines=(${this.rawLines.length}), `
+      //  + `haveAllLines=(${this.haveAllLines})`);
     } else {
       this._logMessage(`    --- ContLn: ERROR addLine() line=[${nextLine}], lineIdx=(${lineIdx}) - attempt add after last line arrived!`);
     }
@@ -458,7 +459,8 @@ export class ContinuedLines {
         const currIdx = this.rawLineIdxs[index];
         const isLineContinued: boolean = currLine.endsWith('...');
         foundLineWhiteSpaceLength = this._skipWhite(currLine, 0);
-        const currLineLength: number = isLineContinued ? this._lengthWithoutContinuation(currLine) + 1 : currLine.trim().length; // +1 is for concatenating " "
+        // +1 is for concatenating " "
+        const currLineLength: number = isLineContinued ? this._lengthWithoutContinuation(currLine) + 1 : currLine.trim().length;
         // if the first line, don't take out the leading whitespace
         const accumLength = index == 0 ? foundLineWhiteSpaceLength + currLineLength : currLineLength;
         //this._logMessage(
@@ -558,7 +560,8 @@ export class ContinuedLines {
         index == 0 ? trimmedLineContentOnly.substring(remainingOffset) : trimmedLineContentOnly.trimStart().substring(remainingOffset);
       /*
       this._logMessage(
-        `    --- ContLn: ls() - PREP rawIdx=(${rawIdx}), remOffset=(${remainingOffset}), currLnLen=(${currLineLength}), isLineCont=(${isLineContinued})`
+        `    --- ContLn: ls() - PREP rawIdx=(${rawIdx}), remOffset=(${remainingOffset}), ` +
+        `currLnLen=(${currLineLength}), isLineCont=(${isLineContinued})`
       );
       this._logMessage(`    --- ContLn: ls() - PREP   continuedLine=[${rawPossContLine}](${rawPossContLine.length})`);
       this._logMessage(`    --- ContLn: ls() - PREP   remainingString=[${remainingString}](${remainingString.length})`);
@@ -569,7 +572,8 @@ export class ContinuedLines {
         rawIdx++;
         /*
         this._logMessage(
-          `    --- ContLn: ls() - NOT-LINE (remOffset=(${remainingOffset}) >= accumLength=(${accumLength})) rawIdx=(${rawIdx}), remOffset=(${remainingOffset - accumLength}), isLineCont=(${isLineContinued})`
+          `    --- ContLn: ls() - NOT-LINE (remOffset=(${remainingOffset}) >= accumLength=(${accumLength})) ` +
+          `rawIdx=(${rawIdx}), remOffset=(${remainingOffset - accumLength}), isLineCont=(${isLineContinued})`
         );
         //*/
         remainingOffset -= accumLength;
@@ -579,14 +583,16 @@ export class ContinuedLines {
         remainingOffset = 0;
         /*/
         this._logMessage(
-          `    --- ContLn: ls() - NOT-LINE rawIdx=(${rawIdx}), remOffset=(${remainingOffset}), currLnLen=(${currLineLength}), isLineCont=(${isLineContinued}) line=[${this.rawLines[rawIdx]}]`
+          `    --- ContLn: ls() - NOT-LINE rawIdx=(${rawIdx}), remOffset=(${remainingOffset}), currLnLen=(${currLineLength}), ` +
+          `isLineCont=(${isLineContinued}) line=[${this.rawLines[rawIdx]}]`
         );
         //*/
       } else {
         // must be in this line!
         /*/
         this._logMessage(
-          `    --- ContLn: ls() - THIS-LINE rawIdx=(${rawIdx}), remOffset=(${remainingOffset}), currLnLen=(${currLineLength}), isLineCont=(${isLineContinued}) line=[${this.rawLines[rawIdx]}]`
+          `    --- ContLn: ls() - THIS-LINE rawIdx=(${rawIdx}), remOffset=(${remainingOffset}), currLnLen=(${currLineLength}), ` +
+          `isLineCont=(${isLineContinued}) line=[${this.rawLines[rawIdx]}]`
         );
         //*/
         break; // symbol is in this line
@@ -605,7 +611,8 @@ export class ContinuedLines {
       const symbolOffset: number = searchLine.toUpperCase().indexOf(symbolName.toUpperCase(), leadingWhiteLength + remainingOffset);
       /*/
       this._logMessage(
-        `    --- ContLn: lineIdx=(${lineIdx}),  leadingWhiteLength=(${leadingWhiteLength}), remOffset=(${remainingOffset}), searchLine=[${searchLine}](${searchLine.length})`
+        `    --- ContLn: lineIdx=(${lineIdx}),  leadingWhiteLength=(${leadingWhiteLength}), remOffset=(${remainingOffset}), ` +
+        `searchLine=[${searchLine}](${searchLine.length})`
       );
       //*/
       desiredLocation = Position.create(lineIdx, symbolOffset);

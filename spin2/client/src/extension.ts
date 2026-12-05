@@ -2559,7 +2559,8 @@ function getShowInsertModeInStatusBar(): boolean {
   let showOrNot: boolean = tabConfiguration.enable;
   /*
   logExtensionMessage(
-    `* (DBG) labelInsertMode=[${editModeConfiguration.labelInsertMode}], labelOvertypeMode=[${editModeConfiguration.labelOvertypeMode}], labelAlignMode=[${editModeConfiguration.labelAlignMode}]`
+    `* (DBG) labelInsertMode=[${editModeConfiguration.labelInsertMode}], labelOvertypeMode=[${editModeConfiguration.labelOvertypeMode}], ` +
+    `labelAlignMode=[${editModeConfiguration.labelAlignMode}]`
   );
   */
   if (editModeConfiguration.labelInsertMode === '' && editModeConfiguration.labelOvertypeMode === '' && editModeConfiguration.labelAlignMode === '') {

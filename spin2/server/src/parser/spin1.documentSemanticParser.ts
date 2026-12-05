@@ -422,7 +422,8 @@ export class Spin1DocumentSemanticParser {
           // start  NEW comment
           currBlockComment = new RememberedComment(eCommentType.multiLineComment, i, line);
           // Mark comment line
-          //this._recordToken(tokenSet, line, this._generateComentToken(i, openingOffset, line.length - openingOffset, BLOCK_COMMENT, NONDOC_COMMENT, line));
+          //this._recordToken(tokenSet, line, this._generateComentToken(i, openingOffset, line.length - openingOffset,
+          //  BLOCK_COMMENT, NONDOC_COMMENT, line));
           //  DO NOTHING Let Syntax highlighting do this
           continue; // only SKIP if we don't have closing marker
         }
@@ -1064,7 +1065,8 @@ export class Spin1DocumentSemanticParser {
       //this._logDAT(` -- GetDatDecl point 2: dataType=[${dataType}](${dataType.length})`);
       const haveDataType: boolean = dataType.length > 0 ? true : false; // is RES, BYTE, WORD, LONG
       const haveStorageType: boolean = haveDataType ? this.parseUtils.isDatStorageType(dataType) : false; // is RES, BYTE, WORD, LONG
-      //this._logDAT("- GetDatDecl possLabel=[" + possLabel + "], haveLabel=(" + haveLabel + "), dataType=[" + dataType + "], haveStorageType=" + haveStorageType);
+      //this._logDAT("- GetDatDecl possLabel=[" + possLabel + "], haveLabel=(" + haveLabel + "), dataType=[" + dataType + "], " +
+      //  "haveStorageType=" + haveStorageType);
       const isNamedDataDeclarationLine: boolean = haveLabel && haveDataType ? true : false;
       //this._logDAT(" -- GetDatDecl point 3");
       const isDataDeclarationLine: boolean = haveStorageType ? true : false;
@@ -4015,7 +4017,8 @@ export class Spin1DocumentSemanticParser {
           //this._logMessage("=> CMT: " + this._tokenString(newToken, line));
           tokenSet.push(newToken);
           //const comment: string = line.substring(commentOffset);
-          //this._logMessage(`  -- Ln#${lineIdx + 1} gNCL-RC Recorded Comment [${comment}](${comment.length}) (${newToken.ptTokenType}[${newToken.ptTokenModifiers}])`);
+          //this._logMessage(`  -- Ln#${lineIdx + 1} gNCL-RC Recorded Comment [${comment}](${comment.length}) ` +
+          //  `(${newToken.ptTokenType}[${newToken.ptTokenModifiers}])`);
         }
       }
     }

@@ -31,7 +31,8 @@ import {
   normalizeDatBlockCase,
   normalizeNonCodeBlockCase,
   normalizeCommentSpacing,
-  extractConConstants
+  extractConConstants,
+  dropNonConstantNames
 } from '../formatter/spin2.formatter.comment';
 
 // Tab characters are always 8 columns wide — this is not configurable.
@@ -372,13 +373,15 @@ export default class DocumentFormattingProvider implements Provider {
       pasmInstructionCase: config.pasmInstructionCase
     };
 
-    // Extract CON constants for constantCase normalization
-    const conConstants = extractConConstants(lines, blockSpans);
-
     // Lines that begin inside a { } comment the parser does not report, such as a call
     // continued through comments closing at the start of each next line: their comment
     // text must keep its case (1.3).
     const curlyDepths = curlyDepthAtLineStarts(lines);
+
+    // Extract CON constants for constantCase normalization. Comment text is never read,
+    // and a name the parser declared as anything but a constant keeps its case.
+    const conConstants = extractConConstants(lines, blockSpans, curlyDepths);
+    dropNonConstantNames(conConstants, findings);
 
     for (const span of blockSpans) {
       if (span.blockType === eBLockType.isPub || span.blockType === eBLockType.isPri) {

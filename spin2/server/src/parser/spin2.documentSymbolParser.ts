@@ -343,7 +343,8 @@ export class Spin2DocumentSymbolParser {
     // report symbol, possible container symbol, then start a new container
     if (this.containerDocSymbol && this.symbolsFound) {
       this._finalizeContainerSeparator();
-      // WARNING this.symbolsFound by compiler could be undefined - but ats runtime is always set up by calling routine! (so we can wrap this safely without further care)
+      // WARNING this.symbolsFound by compiler could be undefined - but ats runtime is always set up by calling routine!
+      // (so we can wrap this safely without further care)
       this.symbolsFound.setOutlineSymbol(this.containerDocSymbol);
     }
     this.containerDocSymbol = newSymbol;

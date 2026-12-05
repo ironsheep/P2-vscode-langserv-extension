@@ -125,8 +125,19 @@ describe('Formatter: expected output', function () {
   });
 
   describe('DAT data (2.4)', function () {
-    it('indents labels in a data-only section and aligns the columns', function () {
-      assertLines('DAT\ns_Help BYTE 13\n BYTE "text", 13\n   BYTE 0\n', ['  s_Help  BYTE  13', '          BYTE  "text", 13', '          BYTE  0']);
+    it('keeps labels at column 0 in a data-only section and aligns the columns', function () {
+      assertLines('DAT\ns_Help BYTE 13\n BYTE "text", 13\n   BYTE 0\n', ['s_Help  BYTE  13', '        BYTE  "text", 13', '        BYTE  0']);
+    });
+
+    it('puts an indented label at column 0, in a data-only section and beside an ORG region', function () {
+      assertLines('DAT\n    text  byte  "abcd", 0\n', ['text  BYTE  "abcd", 0']);
+      assertLines('DAT\n    text  byte  "abcd", 0\n  org\nloop mov a, #1\n', ['text  BYTE  "abcd", 0']);
+    });
+
+    it('places data-only columns like data lines in an ORG region, in elastic mode', function () {
+      const elastic: ElasticTabstopConfig = { enabled: true, tabStops: { dat: [4, 16, 20, 24, 28, 48] }, commentGap: 0 };
+      assertLines('DAT\ntext byte "abcd", 0\n', ['text            BYTE    "abcd", 0'], {}, elastic);
+      assertLines('DAT\n  org\nloop mov a, #1\ntext byte "abcd", 0\n', ['text            BYTE    "abcd", 0'], {}, elastic);
     });
   });
 
@@ -400,6 +411,67 @@ describe('Formatter: expected output', function () {
     it('constantCase does not take a preprocessor directive for a constant', function () {
       const source = 'CON\n#ifdef SOME\n  A = 1\n#endif\n\nPUB main() | ifdef\n  ifdef := 1\n';
       assertLines(source, ['  ifdef := 1']);
+    });
+
+    describe('constantCase never reads comment text as a declaration', function () {
+      // A file's text before its first section is in the implicit CON span. A comment line
+      // there, or between sections, that starts with a name the code uses declares nothing.
+      const header = '  handle stays where it was after the call.\n  flash, which proves its blocks, is checked.\n';
+      const body =
+        'CON\n  COUNT = 4\n\nVAR\n  long handle\n\nOBJ\n  flash : "flash_fs"\n\n' +
+        'PUB main() | value\n  handle := 0\n  value := flash.error()\n  handle := value\n';
+      const assertNamesKeepCase = (source: string): void => {
+        assertLines(source, ['  LONG  handle']);
+        assertLines(source, ['  flash   : "flash_fs"']);
+        assertLines(source, ['  handle := 0', '  value := flash.error()', '  handle := value']);
+      };
+
+      it('in a { } comment before the first section', function () {
+        assertNamesKeepCase('{ A header comment block.\n' + header + '}\n\n' + body);
+      });
+
+      it('in a {{ }} comment before the first section', function () {
+        assertNamesKeepCase('{{ A header comment block.\n' + header + '}}\n\n' + body);
+      });
+
+      it('in a { } comment between two sections', function () {
+        assertNamesKeepCase(body.replace('\nVAR', '\n{ between sections\n' + header + '}\nVAR'));
+      });
+
+      it('in an inline { } comment after a constant', function () {
+        assertLines('CON\n  a = 1 { note, handle }\n\nPUB main() | handle\n  handle := a\n', ['  handle := A']);
+      });
+
+      it('nor reads an argument after a comma inside ( ) as a constant', function () {
+        const source = 'CON\n  x = 3\n  big = 4 #> x\n  y = big, z = 2 + (x, lib)\n\nOBJ\n  lib : "lib"\n\nPUB main()\n  lib.go()\n';
+        assertLines(source, ['  lib.go()']);
+      });
+
+      it('still re-cases a real CON constant written in lower case', function () {
+        const source = '{ header\n  count is not this }\nCON\n  count = 4\n\nPUB main() | v\n  v := count\n';
+        assertLines(source, ['  COUNT  = 4']);
+        assertLines(source, ['  v := COUNT']);
+      });
+    });
+
+    it('pasmInstructionCase does not reach Spin2 built-ins or operators that share a mnemonic name', function () {
+      const source =
+        'PUB main() | id, ok\n  id := cogid()\n  ok := locktry(1)\n  lockrel(1)\n  ok := ok or not id\n  org\n  cogid id\n  end\n\n' +
+        'DAT\n  org\nx long 1 or 2\n  mov pa, #0 or 1\n';
+      const lines = shown(source, { pasmInstructionCase: 'uppercase' });
+      for (const line of ['  id := cogid()', '  ok := locktry(1)', '  lockrel(1)', '  ok := ok or not id']) {
+        assert.ok(lines.includes(line), `${line}\n${lines.join('\n')}`);
+      }
+      const text = lines.join('\n');
+      assert.ok(/\bCOGID\s+id\b/.test(text), text);
+      assert.ok(/\bORG\b/.test(text) && /\bEND\b/.test(text), text);
+      assert.ok(/LONG\s+1 or 2/.test(text), text);
+      assert.ok(/MOV\s+pa, #0 or 1/.test(text), text);
+    });
+
+    it('methodCase still re-cases every built-in alike', function () {
+      const source = 'PUB main() | id, n\n  id := cogid()\n  n := strsize(@id)\n';
+      assertLines(source, ['  id := COGID()', '  n := STRSIZE(@id)'], { methodCase: 'uppercase', pasmInstructionCase: 'lowercase' });
     });
 
     it('pasmInstructionCase in DAT and inline PASM', function () {

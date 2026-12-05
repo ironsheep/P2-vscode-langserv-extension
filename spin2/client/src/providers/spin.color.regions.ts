@@ -477,7 +477,8 @@ export class RegionColorizer {
           this.logMessage(`  -- coloring region(s) with ${keys.length} color(s)`);
           for (const key of keys) {
             const currDecoration = decorationsByColor[key];
-            //this.logMessage(` -- color=[${key}] name=[${currDecoration.name}], regionCt=(${currDecoration.regions.length}), optionsBGColor=[${currDecoration.decorator}]`);
+            //this.logMessage(` -- color=[${key}] name=[${currDecoration.name}], regionCt=(${currDecoration.regions.length}), `
+            //  + `optionsBGColor=[${currDecoration.decorator}]`);
 
             if (currDecoration.decorator !== undefined) {
               activeEditor.setDecorations(currDecoration.decorator, []);

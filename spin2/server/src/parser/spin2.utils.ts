@@ -336,7 +336,8 @@ export class Spin2ParseUtils {
         }
       }
       //this._logMessage(
-      //    `  -- RdsQS quoteStartOffset=(${quoteStartOffset}), nextTicEscape=(${nextTicEscape}), quoteEndOffset=(${quoteEndOffset}): stringNoTicEscape=(${stringNoTicEscape})`
+      //    `  -- RdsQS quoteStartOffset=(${quoteStartOffset}), nextTicEscape=(${nextTicEscape}), ` +
+      //    `quoteEndOffset=(${quoteEndOffset}): stringNoTicEscape=(${stringNoTicEscape})`
       //);
       if (stringNoTicEscape) {
         // ----------------------------------------
@@ -4299,7 +4300,8 @@ export class Spin2ParseUtils {
   //    scope_xy  - PDM, XY oscilloscope with 1..8 channels, persistence of 0..512 samples, polar mode, log scale mode
   //    fft       - PDM, Fast Fourier Transform with 1..8 channels, 4..2048 points, windowed results, log scale mode
   //    spectro   - PDM, Spectrograph with 4..2048-point FFT, windowed results, phase-coloring, and log scale mode
-  //    bitmap    - PDM, Bitmap, 1..2048 x 1..2048 pixels, 1/2/4/8/16/32-bit pixels with 19 color systems, 15 direction/autoscroll modes, independent X and Y pixel size of 1..256
+  //    bitmap    - PDM, Bitmap, 1..2048 x 1..2048 pixels, 1/2/4/8/16/32-bit pixels with 19 color systems, 15 direction/autoscroll modes,
+  //              independent X and Y pixel size of 1..256
   // ----------------------------------------------------
   private _tableDebugDisplayTypes: { [Identifier: string]: string } = {
     plot: 'General-purpose plotter with cartesian and polar modes',

@@ -14,7 +14,9 @@
   "rules": {
     "no-console": 1, // Means warning
     "prettier/prettier": 2, // Means error
-	"max-len": [1, { "code": 150 }] // warning
+    // warning; strings, URLs and regexes are exempt: splitting hover text or a log message
+    // changes nothing but makes it harder to find
+    "max-len": [1, { "code": 150, "ignoreStrings": true, "ignoreTemplateLiterals": true, "ignoreUrls": true, "ignoreRegExpLiterals": true }]
   },
   "plugins": ["@typescript-eslint", "prettier"]
 }

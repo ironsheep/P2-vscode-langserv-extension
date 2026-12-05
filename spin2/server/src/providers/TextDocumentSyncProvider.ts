@@ -54,6 +54,13 @@ export default class TextDocumentSyncProvider implements Provider {
       } else {
         this.ctx.logger.log(`TRC: IncludeDiscovery SKIPPED (toolchain advanced not enabled)`);
       }
+    } else if (this.ctx.parserConfig.includeDirectoryDiscoveryEnabled && !this.includeDiscovery.hasScannedFolderOf(docFSpec)) {
+      // A folder added after discovery last ran, e.g. a project copied into the workspace,
+      // whose files the file watcher did not report: scan now, before resolving its objects.
+      this.ctx.logger.log(`TRC: IncludeDiscovery re-run, folder of [${docFSpec}] not yet scanned`);
+      if (await this.includeDiscovery.runDiscovery()) {
+        await this.reparseOpenDocsAndReport();
+      }
     }
 
     const document = TextDocument.create(uri, languageId, version, text);
@@ -307,23 +314,31 @@ export default class TextDocumentSyncProvider implements Provider {
       if (this.ctx.parserConfig.includeDirectoryDiscoveryEnabled) {
         await this.includeDiscovery.runDiscovery();
       }
-      await this.processor.reparseTopDocs();
-      const listOfTopDocFSpecs: string[] = this.processor.docFileSpecs;
-      for (let index = 0; index < listOfTopDocFSpecs.length; index++) {
-        const docFSpec = listOfTopDocFSpecs[index];
-        const processedDocument: ProcessedDocument | undefined = this.ctx.docsByFSpec.get(docFSpec);
-        if (processedDocument) {
-          this.ctx.logger.log(`TRC: CHK CFG maxNumberOfReportedIssues=(${this.ctx.parserConfig.maxNumberOfReportedIssues})`);
-          const captureDiagnostics: lsp.Diagnostic[] = processedDocument.parseResult.allDiagnosticMessages(
-            this.ctx.parserConfig.maxNumberOfReportedIssues
-          );
-          const uri = processedDocument.document.uri;
-          this.connection.sendDiagnostics({
-            uri,
-            diagnostics: [...captureDiagnostics]
-          });
-          this.sendDependenciesChangedNotification(uri);
-        }
+      await this.reparseOpenDocsAndReport();
+    }
+  }
+
+  /**
+   * Re-parse every open document, resolving its objects again against the current include
+   * directories, and send each its diagnostics and a dependency-changed notification.
+   */
+  private async reparseOpenDocsAndReport(): Promise<void> {
+    await this.processor.reparseTopDocs();
+    const listOfTopDocFSpecs: string[] = this.processor.docFileSpecs;
+    for (let index = 0; index < listOfTopDocFSpecs.length; index++) {
+      const docFSpec = listOfTopDocFSpecs[index];
+      const processedDocument: ProcessedDocument | undefined = this.ctx.docsByFSpec.get(docFSpec);
+      if (processedDocument) {
+        this.ctx.logger.log(`TRC: CHK CFG maxNumberOfReportedIssues=(${this.ctx.parserConfig.maxNumberOfReportedIssues})`);
+        const captureDiagnostics: lsp.Diagnostic[] = processedDocument.parseResult.allDiagnosticMessages(
+          this.ctx.parserConfig.maxNumberOfReportedIssues
+        );
+        const uri = processedDocument.document.uri;
+        this.connection.sendDiagnostics({
+          uri,
+          diagnostics: [...captureDiagnostics]
+        });
+        this.sendDependenciesChangedNotification(uri);
       }
     }
   }
@@ -429,6 +444,10 @@ export default class TextDocumentSyncProvider implements Provider {
     if (this.ctx.parserConfig.includeDirectoryDiscoveryEnabled) {
       await this.includeDiscovery.runDiscovery();
     }
+    // Discovery updates the include directories here before the client saves them, so the
+    // configuration change that follows sees nothing new and re-parses nothing: open
+    // documents must be re-parsed now, or they keep the objects they could not find.
+    await this.reparseOpenDocsAndReport();
   }
 
   register(connection: lsp.Connection): lsp.ServerCapabilities {

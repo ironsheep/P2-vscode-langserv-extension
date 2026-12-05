@@ -184,7 +184,7 @@ VAR                                VAR
 
 **Setting**: **Constant Case** (default: `uppercase`)
 
-Controls the case of user-defined constant names from CON sections. The formatter collects all constant names you define in CON blocks and normalizes their case everywhere they appear.
+Controls the case of user-defined constant names from CON sections. The formatter collects all constant names you define in CON blocks and normalizes their case everywhere they appear. Text inside comments is never read as a constant declaration, and a name declared as a variable, object, or method local keeps its case.
 
 ```spin2
 ' With "uppercase" (default):     ' With "preserve":
@@ -199,9 +199,11 @@ PUB main()                        PUB main()
 
 **Setting**: **Pasm Instruction Case** (default: `preserve`)
 
-Controls PASM assembly instruction mnemonics in DAT sections and inline PASM:
+Controls PASM assembly instruction mnemonics in DAT sections and inline PASM (`org`...`end` blocks inside methods):
 
 `mov`, `add`, `sub`, `jmp`, `call`, `ret`, `org`, `end`, `wrlong`, `rdlong`, and all other P2 PASM instructions.
+
+Only the word in the instruction position is changed — not labels, conditions, operands, or data values. Spin2 code outside `org`...`end` is never touched, so Spin2 built-ins that share a name with a PASM instruction (`cogid()`, `locktry()`, `lockrel()`, `or`, `not`, ...) follow **Method Case** and the other Spin2 settings instead.
 
 ```spin2
 ' With "preserve" (default):      ' With "uppercase":
@@ -286,16 +288,16 @@ OBJ                                OBJ
 
 ### DAT Sections — Data and PASM Alignment
 
-**Data-only DAT sections** indent labels:
+**Labels go at column 0 in every DAT section**, whether or not it holds PASM. In a DAT section with no `ORG`, data lines use the same columns as data lines inside an `ORG` region:
 
 ```spin2
 DAT
-        servoIdx      long    0
-        servoOffset   long    1500
-        msgLOW        byte    "LO", 0
+servoIdx     LONG  0
+servoOffset  LONG  1500
+msgLOW       BYTE  "LO", 0
 ```
 
-**DAT sections with PASM** use column 0 for labels and align all 6 PASM columns (label, condition, mnemonic, operands, effects, comment) independently within each ORG...END region. Data declarations and PASM instructions have **separate column alignment** — long data label names don't push instruction mnemonics wider:
+**DAT sections with PASM** also use column 0 for labels, and align all 6 PASM columns (label, condition, mnemonic, operands, effects, comment) independently within each ORG...END region. Data declarations and PASM instructions have **separate column alignment** — long data label names don't push instruction mnemonics wider:
 
 ```spin2
 DAT

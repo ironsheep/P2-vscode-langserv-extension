@@ -14,6 +14,7 @@ import {
   isColumnZero,
   isPreprocessorLine
 } from './spin2.formatter.base';
+import { findInlinePasmRegions } from './spin2.formatter.method';
 import { DocumentFindings, eBLockType } from '../parser/spin.semantic.findings';
 
 // Block section keywords
@@ -171,10 +172,12 @@ export function normalizeMethodBlockCase(
   conConstants?: Set<string>,
   curlyDepths?: number[]
 ): void {
-  // Apply each non-preserve word set in order.
-  // PASM instructions are included because PUB/PRI blocks can contain
-  // inline PASM (org...end) whose mnemonics need case normalization.
+  // Apply each non-preserve word set in order. PASM case is not one of them: it applies
+  // only to the mnemonic of a line in an inline ORG/ORGH ... END region. Spin2 built-ins
+  // and operators that share a mnemonic's name (cogid, locktry, or, not) follow methodCase.
   const sets: { words: Set<string>; targetCase: string }[] = [];
+  const pasmCase = caseConfig.pasmInstructionCase;
+  const inlinePasm = pasmCase !== 'preserve' ? findInlinePasmRegions(lines, startLine, endLine) : [];
 
   if (caseConfig.blockNameCase !== 'preserve') {
     sets.push({ words: BLOCK_NAME_KEYWORDS, targetCase: caseConfig.blockNameCase });
@@ -188,14 +191,11 @@ export function normalizeMethodBlockCase(
   if (caseConfig.typeCase !== 'preserve') {
     sets.push({ words: TYPE_KEYWORDS, targetCase: caseConfig.typeCase });
   }
-  if (caseConfig.pasmInstructionCase !== 'preserve') {
-    sets.push({ words: PASM_INSTRUCTIONS, targetCase: caseConfig.pasmInstructionCase });
-  }
   if (caseConfig.constantCase !== 'preserve' && conConstants && conConstants.size > 0) {
     sets.push({ words: conConstants, targetCase: caseConfig.constantCase });
   }
 
-  if (sets.length === 0) return;
+  if (sets.length === 0 && inlinePasm.length === 0) return;
 
   let openDebugDepth = 0;
   for (let i = startLine; i <= endLine; i++) {
@@ -211,6 +211,10 @@ export function normalizeMethodBlockCase(
     let normalized = codePart;
     for (const { words, targetCase } of sets) {
       normalized = normalizeWordsInCode(normalized, regions.literal, words, targetCase);
+    }
+    // the ORG and END lines included: their directive is in the mnemonic position
+    if (inlinePasm.some((r) => i >= r.orgLine && i <= r.endLine)) {
+      normalized = normalizePasmMnemonic(normalized, regions.literal, pasmCase);
     }
     if (commentPart.length > 0) {
       const originalGapStart = codePart.length;
@@ -243,12 +247,11 @@ export function normalizeDatBlockCase(
   conConstants?: Set<string>,
   curlyDepths?: number[]
 ): void {
-  // In DAT blocks, apply PASM instructions, block names, and type keywords
+  // In DAT blocks, apply block names, type keywords and constants. PASM case applies to
+  // each line's mnemonic only, not to operator words in its operands or data values.
   const sets: { words: Set<string>; targetCase: string }[] = [];
+  const pasmCase = caseConfig.pasmInstructionCase;
 
-  if (caseConfig.pasmInstructionCase !== 'preserve') {
-    sets.push({ words: PASM_INSTRUCTIONS, targetCase: caseConfig.pasmInstructionCase });
-  }
   if (caseConfig.blockNameCase !== 'preserve') {
     sets.push({ words: BLOCK_NAME_KEYWORDS, targetCase: caseConfig.blockNameCase });
   }
@@ -259,7 +262,7 @@ export function normalizeDatBlockCase(
     sets.push({ words: conConstants, targetCase: caseConfig.constantCase });
   }
 
-  if (sets.length === 0) return;
+  if (sets.length === 0 && pasmCase === 'preserve') return;
 
   let openDebugDepth = 0;
   for (let i = startLine; i <= endLine; i++) {
@@ -275,6 +278,9 @@ export function normalizeDatBlockCase(
     let normalized = codePart;
     for (const { words, targetCase } of sets) {
       normalized = normalizeWordsInCode(normalized, regions.literal, words, targetCase);
+    }
+    if (pasmCase !== 'preserve') {
+      normalized = normalizePasmMnemonic(normalized, regions.literal, pasmCase);
     }
     if (commentPart.length > 0) {
       const originalGapStart = codePart.length;
@@ -367,6 +373,41 @@ function normalizeWordsInCode(code: string, literal: boolean[], wordSet: Set<str
 }
 
 /**
+ * Re-case a PASM line's mnemonic, the instruction or directive in the mnemonic position:
+ * after an optional label and an optional condition (if_xxx, _ret_). A label can never be
+ * a mnemonic (they are reserved words), so a first word that is not one is the label. A
+ * data line (label BYTE value) has no mnemonic, and operator words in operands and data
+ * values (or, not, abs) are Spin2 operators: neither is touched.
+ *
+ * @param code - the line's code, a prefix of the line that literal was computed from
+ * @param literal - from findLineTextRegions(); case changes keep every index valid
+ */
+function normalizePasmMnemonic(code: string, literal: boolean[], targetCase: string): string {
+  const words: { text: string; offset: number }[] = [];
+  const wordRe = /\b[a-zA-Z_][a-zA-Z0-9_]*\b/g;
+  let match: RegExpExecArray | null;
+  while (words.length < 3 && (match = wordRe.exec(code)) !== null) {
+    if (!literal[match.index]) {
+      words.push({ text: match[0], offset: match.index });
+    }
+  }
+  let idx = 0;
+  const isCondition = (w: string): boolean => /^(if_[a-z0-9_]+|_ret_)$/i.test(w);
+  if (idx < words.length && !PASM_INSTRUCTIONS.has(words[idx].text.toLowerCase()) && !isCondition(words[idx].text)) {
+    idx++; // label
+  }
+  if (idx < words.length && isCondition(words[idx].text)) {
+    idx++;
+  }
+  if (idx >= words.length || !PASM_INSTRUCTIONS.has(words[idx].text.toLowerCase())) {
+    return code;
+  }
+  const { text, offset } = words[idx];
+  const recased = targetCase === 'lowercase' ? text.toLowerCase() : text.toUpperCase();
+  return code.substring(0, offset) + recased + code.substring(offset + text.length);
+}
+
+/**
  * Ensure a space after comment opener (' text vs 'text).
  */
 export function normalizeCommentSpacing(lines: string[], startLine: number, endLine: number, spaceAfterCommentStart: boolean): void {
@@ -400,10 +441,33 @@ export function normalizeCommentSpacing(lines: string[], startLine: number, endL
 }
 
 /**
+ * A line's code with every comment and string blanked out: { } comment text (also a
+ * line that begins inside a multi-line { } comment), the ' comment, and string text.
+ *
+ * @param curlyDepth - the { } depth at the start of the line, from curlyDepthAtLineStarts()
+ */
+function codeOnlyText(line: string, curlyDepth: number): string {
+  const regions = findLineTextRegions(line, 0, curlyDepth);
+  let code = '';
+  for (let i = 0; i < regions.commentStart; i++) {
+    code += regions.literal[i] ? ' ' : line[i];
+  }
+  return code;
+}
+
+/**
  * Extract CON constant names from lines within CON block spans.
  * Scans for assignment lines (NAME = value) and enum members.
+ * Comment text is never read, wherever the comment sits: a file's text before its first
+ * section is in the implicit CON span, and a header comment there must not declare names.
+ *
+ * @param curlyDepths - from curlyDepthAtLineStarts(lines)
  */
-export function extractConConstants(lines: string[], blockSpans: { startLineIdx: number; endLineIdx: number; blockType: eBLockType }[]): Set<string> {
+export function extractConConstants(
+  lines: string[],
+  blockSpans: { startLineIdx: number; endLineIdx: number; blockType: eBLockType }[],
+  curlyDepths: number[]
+): Set<string> {
   const constants = new Set<string>();
   for (const span of blockSpans) {
     if (span.blockType !== eBLockType.isCon) continue;
@@ -411,14 +475,13 @@ export function extractConConstants(lines: string[], blockSpans: { startLineIdx:
     let inStruct = false;
     for (let i = span.startLineIdx; i <= span.endLineIdx; i++) {
       const line = lines[i];
-      const trimmed = line.trim();
-      // Skip empty lines, comments, and the CON keyword itself
-      if (trimmed.length === 0) continue;
-      if (trimmed.startsWith("'") || trimmed.startsWith('{')) continue;
       if (isPreprocessorLine(line)) continue;
+      const trimmed = codeOnlyText(line, curlyDepths[i]).trim();
+      // Skip blank lines and lines that are only comments
+      if (trimmed.length === 0) continue;
       // A STRUCT line, continued or not, declares a type and members: no constants
       if (inStruct || /^(con\s+)?struct\b/i.test(trimmed)) {
-        inStruct = splitTrailingComment(line)[0].trimEnd().endsWith('...');
+        inStruct = trimmed.endsWith('...');
         continue;
       }
       if (/^con\b/i.test(trimmed)) {
@@ -436,16 +499,46 @@ export function extractConConstants(lines: string[], blockSpans: { startLineIdx:
 }
 
 /**
+ * Remove every name the parser declared as something other than a constant: a VAR
+ * variable, an OBJ instance, a method, a DAT label, or a method parameter, return
+ * value or local. Such a name keeps its author's case even if a text scan also took it
+ * for a constant. A name the parser does not know (e.g. from an #include) is kept.
+ */
+export function dropNonConstantNames(constants: Set<string>, findings: DocumentFindings): void {
+  for (const name of [...constants]) {
+    if (findings.isLocalToken(name)) {
+      constants.delete(name);
+      continue;
+    }
+    const token = findings.getGlobalToken(name);
+    if (token && !token.modifiers.includes('readonly')) {
+      constants.delete(name);
+    }
+  }
+}
+
+/**
  * Extract constant names from a CON block line (after removing leading CON keyword if any).
  * Handles: NAME = value, NAME[size], #enumStart, NAME, NAME[size]
  */
-function extractConstantNames(text: string, constants: Set<string>): void {
-  // Remove trailing comment
-  const commentIdx = text.indexOf("'");
-  const code = commentIdx >= 0 ? text.substring(0, commentIdx) : text;
-
-  // Split by comma to handle enum lists: NAME1, NAME2, NAME3
-  const parts = code.split(',');
+function extractConstantNames(code: string, constants: Set<string>): void {
+  // Split by top-level comma to handle enum lists: NAME1, NAME2, NAME3. A comma inside
+  // ( ) or [ ] separates arguments, as in X = MAX(a, lib.SIZE), and starts no name.
+  const parts: string[] = [];
+  let depth = 0;
+  let partStart = 0;
+  for (let i = 0; i < code.length; i++) {
+    const ch = code[i];
+    if (ch === '(' || ch === '[') {
+      depth++;
+    } else if (ch === ')' || ch === ']') {
+      depth = Math.max(0, depth - 1);
+    } else if (ch === ',' && depth === 0) {
+      parts.push(code.substring(partStart, i));
+      partStart = i + 1;
+    }
+  }
+  parts.push(code.substring(partStart));
   for (const part of parts) {
     const trimmed = part.trim();
     if (trimmed.length === 0) continue;

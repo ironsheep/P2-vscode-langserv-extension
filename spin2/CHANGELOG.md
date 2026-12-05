@@ -22,6 +22,48 @@ Check [Keep a Changelog](http://keepachangelog.com/) for reminders on how to str
 
 _No unreleased changes at this time._
 
+## [2.12.3] - 2026-12-05
+
+Formatter case fixes, DAT labels at column 0, and include discovery
+that keeps up with folders added while the editor is open
+
+### Changed
+
+- The formatter now puts DAT labels at column 0 in every DAT section.
+  A DAT section with no `ORG` used to indent its labels to the first
+  tab stop, so a section with PASM but no `org` had its labels moved.
+  Data lines in such a section now use the same columns as data lines
+  inside an `ORG` region
+- Include discovery now adds only the nearest copy of a file that the
+  workspace holds in more than one folder, such as build outputs or
+  reference copies of a driver. It added every folder holding a copy,
+  so an object could resolve to a stale copy just by sorting first,
+  and the saved include lists grew to dozens of folders
+- Updated the `adm-zip` package used by the project archive feature,
+  and other packages, to versions with current security fixes
+
+### Fixed
+
+- BUGFIX: The formatter's `constantCase` setting no longer upper-cases
+  variables, object instance names and method locals throughout a file
+  when a line of a `{ }` or `{{ }}` comment before the first section,
+  or between sections, starts with one of those names. Comment text is
+  never read as a declaration now, and a name declared as anything but
+  a constant keeps its case
+- BUGFIX: The formatter's `pasmInstructionCase` setting no longer
+  changes Spin2 built-in methods and operators that share a PASM
+  instruction's name, such as `cogid()`, `locktry()`, `lockrel()`, `or`
+  and `not`. It now changes only the instruction in DAT lines and in
+  inline `org`/`end` blocks, and leaves operator words in operands and
+  data values alone. Built-in methods all follow `methodCase` alike
+- BUGFIX: "Spin2: Re-scan include directories" now re-parses the files
+  already open, so objects it finds clear their errors without closing
+  and reopening each file
+- BUGFIX: Opening a file in a folder added to the workspace after
+  include discovery last ran, such as a project copied in, now scans
+  for that folder first. Its objects in other folders are found instead
+  of every use being marked as an error
+
 ## [2.12.2] - 2026-11-25
 
 Formatter fixes: `{ }` comments in a method no longer move code into a

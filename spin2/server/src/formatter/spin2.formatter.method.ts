@@ -27,7 +27,7 @@ import { DocumentFindings } from '../parser/spin.semantic.findings';
 const ORG_RE = /^\s*(org|orgh)\b/i;
 const END_RE = /^\s*end\b/i;
 
-interface InlinePasmRegion {
+export interface InlinePasmRegion {
   orgLine: number; // the ORG keyword line
   endLine: number; // the END keyword line
 }
@@ -80,7 +80,8 @@ function isStatementLine(lines: string[], lineIdx: number, statements: Statement
   return statements.has(lineIdx) && !isPreprocessorLine(lines[lineIdx]);
 }
 
-function findInlinePasmRegions(lines: string[], startLine: number, endLine: number): InlinePasmRegion[] {
+/** The ORG/ORGH ... END regions of a method: startLine is its PUB/PRI line. */
+export function findInlinePasmRegions(lines: string[], startLine: number, endLine: number): InlinePasmRegion[] {
   const regions: InlinePasmRegion[] = [];
   let orgLine = -1;
 

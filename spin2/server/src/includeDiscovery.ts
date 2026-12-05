@@ -20,30 +20,51 @@ export class IncludeDiscovery {
   constructor(protected readonly ctx: Context) {}
 
   /**
+   * True when discovery has an entry for the folder holding this file, i.e. that folder
+   * was found by a scan (or customized by the user). A file outside the workspace is
+   * never scanned, so it counts as known: a re-scan would not change it.
+   */
+  hasScannedFolderOf(fileSpec: string): boolean {
+    const workspaceRoot = this._getWorkspaceRoot();
+    if (!workspaceRoot) {
+      return true;
+    }
+    const folderAbsPath = path.dirname(fileSpec);
+    const relFolderPath = this._relativePath(workspaceRoot, folderAbsPath);
+    if (relFolderPath.startsWith('..') || path.isAbsolute(relFolderPath)) {
+      return true;
+    }
+    // folders the scan skips on purpose would never get an entry: don't re-scan for them
+    if (relFolderPath.split('/').some((part) => (part.startsWith('.') && part !== '.') || part === 'node_modules')) {
+      return true;
+    }
+    if (this._isExcluded(folderAbsPath, this._excludeAbsPaths(workspaceRoot))) {
+      return true;
+    }
+    return relFolderPath in this.ctx.parserConfig.localIncludes;
+  }
+
+  /**
    * Run auto-discovery of include directories for all workspace folders.
    * Only updates folders whose include lists are still auto-managed.
+   *
+   * @returns true when the include directories changed
    */
-  async runDiscovery(): Promise<void> {
+  async runDiscovery(): Promise<boolean> {
     if (this.ctx.workspaceFolders.length === 0) {
       this.ctx.logger.log('TRC: IncludeDiscovery.runDiscovery() no workspace folders');
-      return;
+      return false;
     }
 
     const workspaceRoot = this._getWorkspaceRoot();
     if (!workspaceRoot) {
       this.ctx.logger.log('TRC: IncludeDiscovery.runDiscovery() could not determine workspace root');
-      return;
+      return false;
     }
     this.ctx.logger.log(`TRC: IncludeDiscovery.runDiscovery() workspaceRoot=[${workspaceRoot}]`);
 
     // Build set of excluded absolute paths for fast lookup
-    const excludeAbsPaths: string[] = this.ctx.parserConfig.excludeIncludeDirectories.map((relDir) => {
-      let cleanRel = relDir.replace(/\\/g, '/');
-      if (cleanRel.endsWith('/')) {
-        cleanRel = cleanRel.slice(0, -1);
-      }
-      return path.resolve(workspaceRoot, cleanRel);
-    });
+    const excludeAbsPaths: string[] = this._excludeAbsPaths(workspaceRoot);
     this.ctx.logger.log(`TRC: IncludeDiscovery excludeAbsPaths=[${excludeAbsPaths.join(', ')}]`);
 
     // Step 1: Walk directory tree to catalog all .spin2 files
@@ -108,14 +129,13 @@ export class IncludeDiscovery {
           continue;
         }
 
-        const candidateDirs = dirsByFileName.get(refNameWithExt);
-        if (candidateDirs) {
-          for (const candidateDir of candidateDirs) {
-            // Skip the current folder itself
-            if (candidateDir !== dirPath) {
-              neededDirs.add(candidateDir);
-            }
-          }
+        // One folder per referenced file: the nearest copy. A project can hold many copies
+        // of one file (build outputs, reference copies), and adding them all would let a
+        // stale copy win just by sorting first.
+        const candidateDirs = (dirsByFileName.get(refNameWithExt) || []).filter((candidateDir) => candidateDir !== dirPath);
+        const nearestDir = this._nearestDir(dirPath, candidateDirs);
+        if (nearestDir) {
+          neededDirs.add(nearestDir);
         }
       }
 
@@ -182,11 +202,12 @@ export class IncludeDiscovery {
         this.ctx.logger.log('TRC: IncludeDiscovery could not notify client (not ready yet)');
       }
       this.ctx.logger.log(`TRC: IncludeDiscovery.runDiscovery() DONE, ${Object.keys(discoveredIncludes).length} folder entries (CHANGED)`);
-    } else {
-      this.ctx.logger.log(
-        `TRC: IncludeDiscovery.runDiscovery() DONE, ${Object.keys(discoveredIncludes).length} folder entries (unchanged, no notification sent)`
-      );
+      return true;
     }
+    this.ctx.logger.log(
+      `TRC: IncludeDiscovery.runDiscovery() DONE, ${Object.keys(discoveredIncludes).length} folder entries (unchanged, no notification sent)`
+    );
+    return false;
   }
 
   /**
@@ -256,6 +277,40 @@ export class IncludeDiscovery {
     const entries: IFileCatalogEntry[] = [];
     this._walkDir(rootDir, entries, excludeAbsPaths);
     return entries;
+  }
+
+  /**
+   * The candidate folder nearest to fromDir: the fewest steps, counting each folder up and
+   * each folder down. On a tie an ancestor wins (it holds the project's own copy, where a
+   * subfolder's copy is usually a build output or a reference), then the shorter path, then
+   * alphabetical order, so the choice never depends on the order the scan found them.
+   */
+  private _nearestDir(fromDir: string, candidates: string[]): string | undefined {
+    let best: { dir: string; steps: number; ancestor: boolean } | undefined;
+    for (const dir of candidates) {
+      const parts = path.relative(fromDir, dir).split(/[\\/]/).filter(Boolean);
+      const steps = parts.length;
+      const ancestor = parts.every((part) => part === '..');
+      const better =
+        best === undefined ||
+        steps < best.steps ||
+        (steps === best.steps && ancestor && !best.ancestor) ||
+        (steps === best.steps && ancestor === best.ancestor && (dir.length < best.dir.length || (dir.length === best.dir.length && dir < best.dir)));
+      if (better) {
+        best = { dir, steps, ancestor };
+      }
+    }
+    return best?.dir;
+  }
+
+  private _excludeAbsPaths(workspaceRoot: string): string[] {
+    return this.ctx.parserConfig.excludeIncludeDirectories.map((relDir) => {
+      let cleanRel = relDir.replace(/\\/g, '/');
+      if (cleanRel.endsWith('/')) {
+        cleanRel = cleanRel.slice(0, -1);
+      }
+      return path.resolve(workspaceRoot, cleanRel);
+    });
   }
 
   private _isExcluded(dirPath: string, excludeAbsPaths: string[]): boolean {
