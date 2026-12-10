@@ -16,6 +16,11 @@ updClaude
 .mcp.json
 .todo-mcp/
 
+# codex
+AGENTS.md
+.agents/
+.codex/
+
 # Dev container local mounts (gitignored - host-specific)
 spin2/.devcontainer/docker-compose.override.yml
 spin2/.devcontainer/Dockerfile.local

@@ -4,7 +4,7 @@
 // What the formatter is supposed to produce, phase by phase and setting by setting.
 // Binary parity proves formatting did not break a program; it cannot tell whether
 // formatting did its job, since a formatter that changes nothing passes it. These tests can.
-// Expected text comes from DOCs/plans/SPIN2-FORMATTER-RULES.md, section numbers in the names.
+// Expected text comes from SPIN2-FORMATTER-RULES.md at the repository root, section numbers in the names.
 
 import * as assert from 'assert';
 import * as fs from 'fs';

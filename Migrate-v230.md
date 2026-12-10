@@ -311,7 +311,7 @@ If this all works your set up and ready to go!
 
 ## One last thing
 
-I've put together another page with some notes worth mentioning after I wrote all of this. If you haven't read that page yet, please review [v2.3.x Build System Notes](BuildSystemNotes.md)
+The extension now finds and configures your compilers and loaders automatically. See [Spin2 ToolChain](Spin2-ToolChain.md) for how that works.
 
 ## Congratulations
 
