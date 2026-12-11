@@ -97,6 +97,26 @@ describe('Language Spec Detection', function () {
   it('should not confuse doc directive with version spec', function () {
     assert.strictEqual(codeUtils.containsSpinLanguageSpec('{Spin2_Doc_CON}'), false);
   });
+
+  it('should read two- and three-digit versions', function () {
+    assert.strictEqual(codeUtils.versionFromSpinLanguageSpec('{Spin2_v46}'), 46);
+    assert.strictEqual(codeUtils.versionFromSpinLanguageSpec("'' {spin2_V100}"), 100);
+  });
+
+  it('should treat versions below 43 as no version', function () {
+    assert.strictEqual(codeUtils.versionFromSpinLanguageSpec('{Spin2_v41}'), 0);
+  });
+
+  it('should read the digits from the tag even after characters that change length when lower-cased', function () {
+    assert.strictEqual(codeUtils.versionFromSpinLanguageSpec("'' İİİ{Spin2_v45}678"), 45);
+    assert.strictEqual(codeUtils.versionFromSpinLanguageSpec("'' İ {Spin2_v46}"), 46);
+  });
+
+  it('should read the first well-formed tag', function () {
+    assert.strictEqual(codeUtils.versionFromSpinLanguageSpec('{Spin2_v46} {Spin2_v100}'), 46);
+    assert.strictEqual(codeUtils.versionFromSpinLanguageSpec('{Spin2_vX} {Spin2_v45}'), 45);
+    assert.strictEqual(codeUtils.versionFromSpinLanguageSpec('{Spin2_v4}'), 0);
+  });
 });
 
 // ---------------------------------------------------------------------------

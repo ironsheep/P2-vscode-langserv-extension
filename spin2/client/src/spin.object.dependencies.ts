@@ -9,6 +9,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import { isSpinFile } from './spin.vscode.utils';
+import { replaceSpinExtension } from './spin.code.utils';
 import { LanguageClient } from 'vscode-languageclient/node';
 
 const CALLED_INTERNALLY: boolean = true; // refresh() called by code, not button press
@@ -442,9 +443,7 @@ export class Dependency extends vscode.TreeItem {
     this.id = userId;
     if (label !== undefined) {
       this._filename = label.toString();
-      this._basename = label.toString();
-      this._basename = this._basename.replace('.spin2', '');
-      this._basename = this._basename.replace('.spin', '');
+      this._basename = replaceSpinExtension(label.toString(), '') ?? label.toString();
     } else {
       this._filename = '?missing?';
       this._basename = '?missing?';

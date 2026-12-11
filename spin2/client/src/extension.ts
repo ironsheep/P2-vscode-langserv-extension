@@ -12,6 +12,7 @@ import { LanguageClient, LanguageClientOptions, ServerOptions, TransportKind } f
 
 import { Formatter } from './providers/spin.tabFormatter';
 import { DocGenerator } from './providers/spin.document.generate';
+import { replaceSpinExtension } from './spin.code.utils';
 import { ObjectTreeProvider, Dependency } from './spin.object.dependencies';
 import { IncludeDirectoriesProvider } from './providers/spin.includeDirectories.treeView';
 import { RegionColorizer } from './providers/spin.color.regions';
@@ -1998,8 +1999,7 @@ async function writeToolchainBinaryFnameVariable(callerID: string, forceUpdate: 
           // flexProp toolset has compiler, loadP2, and flashBinary
           //
           // build filename to be loaded (is complex name if writing to flash)
-          const fileSuffix: string = fileBaseName.endsWith('.spin2') ? '.spin2' : '.spin';
-          let flexBinaryFile: string = `${fileBaseName.replace(fileSuffix, '.binary')}`;
+          let flexBinaryFile: string = replaceSpinExtension(fileBaseName, '.binary') ?? fileBaseName;
           const usePNutTermTS: boolean = toolchainConfiguration.usePNutTermTS;
           const pnutTermTsInstalled: boolean = isToolInstalled(PATH_PNUT_TERM_TS);
           if (writeToFlash && haveP2 && useLoaderInFilename && !(usePNutTermTS && pnutTermTsInstalled)) {
@@ -2020,7 +2020,7 @@ async function writeToolchainBinaryFnameVariable(callerID: string, forceUpdate: 
           // pnut-ts only has the compiler (loader is built-into PNut-Term-TS)
           //
           // for pnut-ts we use the source name with a .bin suffix
-          await updateRuntimeConfig('spin2.optionsBinaryFname', fileBaseName.replace('.spin2', '.bin'));
+          await updateRuntimeConfig('spin2.optionsBinaryFname', replaceSpinExtension(fileBaseName, '.bin') ?? fileBaseName);
         } else {
           // no selected spin2 file, just clear the value
           await updateRuntimeConfig('spin2.optionsBinaryFname', undefined);

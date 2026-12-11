@@ -11,6 +11,7 @@ import * as os from 'os';
 import * as fs from 'fs';
 import * as path from 'path';
 import { isSpin1File, isSpin2File } from '../spin.vscode.utils';
+import { replaceSpinExtension, isSameFileSpec } from '../spin.code.utils';
 
 export class USBDocGenerator {
   private isDebugLogEnabled: boolean = false; // WARNING (REMOVE BEFORE FLIGHT)- change to 'false' - disable before commit
@@ -41,22 +42,19 @@ export class USBDocGenerator {
       this.logMessage(`+ (DBG) generateUsbReportDocument() folder-(${this.workingFolder})`);
       this.logMessage(`+ (DBG) generateUsbReportDocument() filename-(${currentlyOpenTabfileName})`);
       let isSpinFile: boolean = isSpin2File(currentlyOpenTabfileName);
-      let isSpin1: boolean = false;
-      let fileType: string = '.spin2';
       if (!isSpinFile) {
         isSpinFile = isSpin1File(currentlyOpenTabfileName);
-        if (isSpinFile) {
-          isSpin1 = true;
-          fileType = '.spin';
-        }
       }
 
       if (isSpinFile) {
-        const objectName: string = currentlyOpenTabfileName.replace(fileType, '');
-        const docFilename: string = currentlyOpenTabfileName.replace(fileType, '.usb.txt');
+        const docFilename: string = replaceSpinExtension(currentlyOpenTabfileName, '.usb.txt')!;
         this.logMessage(`+ (DBG) generateUsbReportDocument() outFn-(${docFilename})`);
         const outFSpec = path.join(this.workingFolder, docFilename);
         this.logMessage(`+ (DBG) generateUsbReportDocument() outFSpec-(${outFSpec})`);
+        if (isSameFileSpec(outFSpec, currentlyOpenTabfilePath)) {
+          vscode.window.showErrorMessage(`Not writing the USB report: its name would replace the source file ${currentlyOpenTabfileName}`);
+          return;
+        }
 
         const rptFileID: number = fs.openSync(outFSpec, 'w');
 
@@ -232,17 +230,11 @@ export class USBDocGenerator {
       //this.logMessage(`+ (DBG) generateDocument() folder-(${this.workingFolder})`);
       //this.logMessage(`+ (DBG) generateDocument() filename-(${currentlyOpenTabfileName})`);
       let isSpinFile: boolean = isSpin2File(currentlyOpenTabfileName);
-      let isSpin1: boolean = false;
-      let fileType: string = '.spin2';
       if (!isSpinFile) {
         isSpinFile = isSpin1File(currentlyOpenTabfileName);
-        if (isSpinFile) {
-          isSpin1 = true;
-          fileType = '.spin';
-        }
       }
       if (isSpinFile) {
-        const docFilename: string = currentlyOpenTabfileName.replace(fileType, reportFileType);
+        const docFilename: string = replaceSpinExtension(currentlyOpenTabfileName, reportFileType)!;
         //this.logMessage(`+ (DBG) generateDocument() outFn-(${docFilename})`);
         const outFSpec = path.join(this.workingFolder, docFilename);
         //this.logMessage(`+ (DBG) generateDocument() outFSpec-(${outFSpec})`);

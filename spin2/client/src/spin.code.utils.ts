@@ -1,6 +1,7 @@
 'use strict';
 // client/src/spin.code.utils.ts
 import * as vscode from 'vscode';
+import * as path from 'path';
 
 export enum eParseState {
   Unknown = 0,
@@ -15,6 +16,29 @@ export enum eParseState {
   inMultiLineComment,
   inMultiLineDocComment,
   inNothing
+}
+
+/**
+ * Replace the `.spin` or `.spin2` extension of a filename, in any letter case, with a new
+ * suffix. Only the extension at the end of the name is replaced.
+ * @param fileName a filename such as `Top.SPIN2`
+ * @param newSuffix what replaces the extension, e.g. `.txt`, or '' for the bare object name
+ * @returns the new name, or undefined when the name has no Spin extension
+ */
+export function replaceSpinExtension(fileName: string, newSuffix: string): string | undefined {
+  const extensionMatch = fileName.match(/\.spin2?$/i);
+  if (extensionMatch === null) {
+    return undefined;
+  }
+  return fileName.substring(0, fileName.length - extensionMatch[0].length) + newSuffix;
+}
+
+/**
+ * True when two file paths name the same file, ignoring letter case (macOS and Windows
+ * file systems are case-insensitive). Used to refuse writing a report over its source.
+ */
+export function isSameFileSpec(fileSpecA: string, fileSpecB: string): boolean {
+  return path.resolve(fileSpecA).toLowerCase() === path.resolve(fileSpecB).toLowerCase();
 }
 
 export class SpinCodeUtils {
@@ -238,36 +262,18 @@ export class SpinCodeUtils {
   }
 
   public versionFromSpinLanguageSpec(line: string): number {
-    // return T/F where T means {Spin2_v##} was found in given string
+    // return the version from the first well-formed {Spin2_v##} or {Spin2_v###} in the line, else 0
     let decodedVersion: number = 0; // return no version by default
-    const languageVersionRegEx = /\{Spin2_v[0-9][0-9]\}/i; // our version specification - well formatted 0-99
-    const languageVersionThousandsRegEx = /\{Spin2_v[0-9][0-9][0-9]\}/i; // our version specification - well formatted 0-999
-    const is3digit: boolean = languageVersionThousandsRegEx.test(line);
-    // if have fully formatted version
-    if (languageVersionRegEx.test(line) || is3digit) {
-      if (this.containsSpinLanguageSpec(line)) {
-        const matchText: string = '{Spin2_v'.toLowerCase();
-        const verOffset: number = line.toLowerCase().indexOf(matchText);
-        if (verOffset != -1) {
-          if (is3digit) {
-            const hundreds: number = parseInt(line.charAt(verOffset + matchText.length));
-            const tens: number = parseInt(line.charAt(verOffset + matchText.length + 1));
-            const ones: number = parseInt(line.charAt(verOffset + matchText.length + 2));
-            decodedVersion = hundreds * 100 + tens * 10 + ones;
-          } else {
-            const tens: number = parseInt(line.charAt(verOffset + matchText.length));
-            const ones: number = parseInt(line.charAt(verOffset + matchText.length + 1));
-            decodedVersion = tens * 10 + ones;
-          }
-        }
-        // special: disallow unreleased versions:
-        // - 41 is base version so say 0
-        // - 42 was not released so say zero
-        // - 40 or less is also 0
-        if (decodedVersion < 43) {
-          this._logMessage(`  -- Replace unsupported language spec (${decodedVersion}) with (0)!`);
-          decodedVersion = 0;
-        }
+    const versionMatch = /\{Spin2_v(\d{2,3})\}/i.exec(line);
+    if (versionMatch) {
+      decodedVersion = parseInt(versionMatch[1], 10);
+      // special: disallow unreleased versions:
+      // - 41 is base version so say 0
+      // - 42 was not released so say zero
+      // - 40 or less is also 0
+      if (decodedVersion < 43) {
+        this._logMessage(`  -- Replace unsupported language spec (${decodedVersion}) with (0)!`);
+        decodedVersion = 0;
       }
     }
     this._logMessage(`  -- Returning language spec of (${decodedVersion}) for [${line}]`);

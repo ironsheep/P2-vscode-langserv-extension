@@ -151,43 +151,18 @@ function _logMessage(message: string, ctx: Context | undefined): void {
 }
 
 export function versionFromSpinLanguageSpec(line: string, ctx: Context | undefined = undefined): number {
-  // return T/F where T means {Spin2_v##} was found in given string
+  // return the version from the first well-formed {Spin2_v##} or {Spin2_v###} in the line, else 0
   let decodedVersion: number = 0; // return no version by default
-  const languageVersionRegEx = /\{Spin2_v[0-9][0-9]\}/i; // our version specification - well formatted 0-99
-  const languageVersionThousandsRegEx = /\{Spin2_v[0-9][0-9][0-9]\}/i; // our version specification - well formatted 0-999
-  const is2digit: boolean = languageVersionRegEx.test(line);
-  const is3digit: boolean = languageVersionThousandsRegEx.test(line);
-  // if have fully formatted version
-  if (is2digit || is3digit) {
-    if (containsSpinLanguageSpec(line)) {
-      const matchText: string = '{Spin2_v'.toLowerCase();
-      const verOffset: number = line.toLowerCase().indexOf(matchText);
-      //_logMessage(`  -- VFSLS() is2digit=(${is2digit}), is3digit(${is3digit}), verOffset=(${verOffset})`, ctx);
-      if (verOffset != -1) {
-        if (is3digit) {
-          const hundreds: number = parseInt(line.charAt(verOffset + matchText.length));
-          const tens: number = parseInt(line.charAt(verOffset + matchText.length + 1));
-          const ones: number = parseInt(line.charAt(verOffset + matchText.length + 2));
-          decodedVersion = hundreds * 100 + tens * 10 + ones;
-        } else {
-          //_logMessage(
-          //    `  -- VFSLS() PARSE tens=(${line.charAt(verOffset + matchText.length)}), ones=(${line.charAt(verOffset + matchText.length + 1)})`,
-          //    ctx
-          //);
-          const tens: number = parseInt(line.charAt(verOffset + matchText.length));
-          const ones: number = parseInt(line.charAt(verOffset + matchText.length + 1));
-          decodedVersion = tens * 10 + ones;
-          //_logMessage(`  -- VFSLS() parsing tens=(${tens}), ones=(${ones}) -> (${decodedVersion})`, ctx);
-        }
-      }
-      // special: disallow unreleased versions:
-      // - 41 is base version so say 0
-      // - 42 was not released so say zero
-      // - 40 or less is also 0
-      if (decodedVersion < 43) {
-        _logMessage(`  -- VFSLS() Replace unsupported (${decodedVersion}) with (0)!`, ctx);
-        decodedVersion = 0;
-      }
+  const versionMatch = /\{Spin2_v(\d{2,3})\}/i.exec(line);
+  if (versionMatch) {
+    decodedVersion = parseInt(versionMatch[1], 10);
+    // special: disallow unreleased versions:
+    // - 41 is base version so say 0
+    // - 42 was not released so say zero
+    // - 40 or less is also 0
+    if (decodedVersion < 43) {
+      _logMessage(`  -- VFSLS() Replace unsupported (${decodedVersion}) with (0)!`, ctx);
+      decodedVersion = 0;
     }
   }
   _logMessage(`  -- Returning language spec of (${decodedVersion}) for [${line}]`, ctx);

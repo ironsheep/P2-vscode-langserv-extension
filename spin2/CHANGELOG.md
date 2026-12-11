@@ -22,6 +22,62 @@ Check [Keep a Changelog](http://keepachangelog.com/) for reminders on how to str
 
 _No unreleased changes at this time._
 
+## [2.12.4] - 2026-12-10
+
+Interface document fixes: a source with an upper-case extension is no
+longer overwritten, enumerations and structure sizes match the
+compiler, and method doc comments stop where the method ends
+
+### Fixed
+
+- BUGFIX: Generating the interface document, hierarchy document or USB
+  report for a source whose extension is not all lower case, such as
+  `Top.SPIN2`, no longer overwrites the source with the report. The
+  extension is now matched in any letter case, so the report is
+  `Top.txt` and the heading reads `Object "Top" Interface:`. The
+  project archive name and the binary name passed to pnut-ts and
+  flexspin are fixed the same way, and no report is ever written over
+  its source
+- BUGFIX: Generating the interface document no longer runs forever,
+  hanging the editor, when a published constant's line is so wide that
+  its comment would wrap past the 100-column limit. Such a line is
+  written whole
+- BUGFIX: Enumerations in a CON block marked `{Spin2_Doc_CON}` now
+  appear in the interface document. Every `#` line was taken as a
+  preprocessor directive, so none were listed
+- BUGFIX: Enumeration values in the interface document now match the
+  compiler: a start or step can be a binary, quaternary or hex number,
+  a constant or a simple expression; a name's `[count]` moves the count
+  on by that many steps; `#start` can restart the count in the middle
+  of a line; and an assignment between names no longer stops the
+  count. A value the generator cannot work out is left blank instead
+  of being wrong
+- BUGFIX: The interface document now lists constants on the CON line
+  itself and every assignment on a line such as `A = 1, B = 2`
+- BUGFIX: A constant's value in the interface document is no longer cut
+  at a quote inside a string, such as `"'"`, and no longer includes a
+  `{ }` comment
+- BUGFIX: Structure sizes in the interface document now match the
+  compiler when a member is a structure declared in a CON block that
+  is not published, or an array whose count is a named constant. A
+  structure alias is sized, and a size that cannot be worked out reads
+  "size unknown" instead of a wrong number. A member whose type name
+  is six characters or longer no longer runs into the member name
+- BUGFIX: A PUB method's doc comments in the interface document now end
+  at the next section of any kind, as the guide describes. Doc comments
+  from a following PRI method, or from a CON, VAR, OBJ or DAT section,
+  were shown as part of the method. Doc comments after the last line
+  of code, such as a licence block, still close the document
+- BUGFIX: The interface document now follows `#undef`, `#elseifdef` and
+  `#elseifndef`, so it shows the methods and constants the compiler
+  would build, and its features line counts symbols tested by
+  `#elseifdef` and `#elseifndef`
+- BUGFIX: The `{Spin2_vNN}` language version is now read from the first
+  well-formed tag on the line. A second tag, a malformed tag before a
+  good one, or certain non-ASCII characters before the tag could give
+  a wrong version or none, both in the interface document and in the
+  version the editor uses for highlighting and checks
+
 ## [2.12.3] - 2026-12-05
 
 Formatter case fixes, DAT labels at column 0, and include discovery
