@@ -48,9 +48,8 @@ const loadToolchainConfiguration = () => {
   const compilersFound = {};
   const installedCompilers = toolchainConfig.get('compiler.installationsFound');
   if (typeof installedCompilers === 'object' && installedCompilers !== null) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    for (const [rootDir, compilerID] of Object.entries(installedCompilers)) {
-      compilersFound[rootDir] = compilerID; // should be our PATH_ values from above
+    for (const [compilerFSpec, compilerID] of Object.entries(installedCompilers)) {
+      compilersFound[compilerFSpec] = compilerID; // one of the compiler IDs in validCompilerIDs
     }
   }
   const selectedCompilerID: string | undefined = normalizeStringConfigValue(toolchainConfig, 'compiler.selected');

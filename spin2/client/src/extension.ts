@@ -39,6 +39,8 @@ import { createStatusBarCompileDebugItem, updateStatusBarCompileDebugItem } from
 import { createStatusBarPropPlugItem, updateStatusBarPropPlugItem } from './providers/spin.propPlug.statusBarItem';
 import { createStatusBarTabIndentItem, updateStatusBarTabIndentItem, profileDisplayName } from './providers/spin.tabIndent.statusBarItem';
 import {
+  buildCompilersFound,
+  DiscoveredCompiler,
   PATH_FLEXSPIN,
   PATH_LOADER_BIN,
   PATH_LOADP2,
@@ -388,10 +390,10 @@ function registerCommands(context: vscode.ExtensionContext): void {
       const compilersFound = toolchainConfiguration.compilersFound;
       const compilerChoices: vscode.QuickPickItem[] = [];
 
-      for (const [installPath, compilerId] of Object.entries(compilersFound)) {
+      for (const [compilerFSpec, compilerId] of Object.entries(compilersFound)) {
         compilerChoices.push({
           label: compilerId as string,
-          description: installPath
+          description: compilerFSpec
         });
       }
 
@@ -460,15 +462,13 @@ function registerCommands(context: vscode.ExtensionContext): void {
           );
         } else {
           // add to installationsFound
-          const compilersFound = { ...toolchainConfiguration.compilersFound };
-          const installPath = path.dirname(selectedPath);
-          compilersFound[installPath] = compilerID;
+          const compilersFound = buildCompilersFound([{ compilerID, compilerFSpec: selectedPath }], toolchainConfiguration.compilersFound);
           await updateConfig('toolchain.compiler.installationsFound', compilersFound, eConfigSection.CS_USER);
 
           // update the specific tool path
           await updateConfig(configPathKey, selectedPath, eConfigSection.CS_USER);
 
-          vscode.window.showInformationMessage(`Added ${compilerID} compiler from ${installPath}`);
+          vscode.window.showInformationMessage(`Added ${compilerID} compiler from ${path.dirname(selectedPath)}`);
         }
       }
 
@@ -1224,19 +1224,17 @@ async function locateTools(): Promise<void> {
   await updateConfig('toolchain.paths.flexspinFlashloader', flexFlasherBinFSpec, eConfigSection.CS_USER);
 
   // now build list of available compilers
-  const compilers = {};
+  const discoveredCompilers: DiscoveredCompiler[] = [];
   if (flexSpinFSpec !== undefined) {
-    const installPath = path.dirname(flexSpinFSpec);
-    compilers[installPath] = PATH_FLEXSPIN;
+    discoveredCompilers.push({ compilerID: PATH_FLEXSPIN, compilerFSpec: flexSpinFSpec });
   }
   if (pnutFSpec !== undefined) {
-    const installPath = path.dirname(pnutFSpec);
-    compilers[installPath] = PATH_PNUT;
+    discoveredCompilers.push({ compilerID: PATH_PNUT, compilerFSpec: pnutFSpec });
   }
   if (pnutTsFSpec !== undefined) {
-    const installPath = path.dirname(pnutTsFSpec);
-    compilers[installPath] = PATH_PNUT_TS;
+    discoveredCompilers.push({ compilerID: PATH_PNUT_TS, compilerFSpec: pnutTsFSpec });
   }
+  const compilers = buildCompilersFound(discoveredCompilers);
   // record the set of discovered compilers
   await updateConfig('toolchain.compiler.installationsFound', compilers, eConfigSection.CS_USER);
 
