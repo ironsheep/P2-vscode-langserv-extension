@@ -266,3 +266,4 @@ spin2/package-lock.json
 spin2/.vscode/settings.json
 /spin2/TEST-FORMATTER
 /spin2/TEST-DOCGEN
+/spin2/ERROR-RPTS-NO-COMMIT/
