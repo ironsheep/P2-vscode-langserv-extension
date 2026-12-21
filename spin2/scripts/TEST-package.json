@@ -664,7 +664,7 @@
           "spinExtension.toolchain.compiler.installationsFound": {
             "type": "object",
             "default": {},
-            "description": "Discovered Compiler installation paths and their associated Compiler ID",
+            "description": "Discovered Compiler program paths and their associated Compiler ID",
             "additionalProperties": {
               "type": "string",
               "description": "ID of Compiler found at installation path"
@@ -716,7 +716,7 @@
           "spinExtension.toolchain.optionsDownload.usePnutTermTS": {
             "type": "boolean",
             "default": false,
-            "description": "Use PNut Term TS for all compilers (default is to use only with pnut-ts compiler)."
+            "description": "Use PNut Term TS for all compilers (pnut-ts, and pnuts for P2, use it without this setting)."
           },
           "spinExtension.toolchain.optionsSerial.matchVendorOnly": {
             "type": "boolean",
@@ -776,7 +776,7 @@
         "properties": {
           "spin2.fNameTopLevel": {
             "type": "string",
-            "description": "Top-level filename with .spin2 extension"
+            "description": "Top-level filename with .spin or .spin2 extension"
           },
           "spin2.fSpecCompiler": {
             "type": "string",
@@ -784,11 +784,11 @@
           },
           "spin2.fSpecFlashBinary": {
             "type": "string",
-            "description": "(flexspin only) Absolute path to the flashLoader binary for this workspace."
+            "description": "Absolute path to the flashLoader binary for this workspace."
           },
           "spin2.fSpecLoader": {
             "type": "string",
-            "description": "(flexspin/pnut only) Absolute path to the selected downloader for this workspace."
+            "description": "Absolute path to the selected downloader for this workspace."
           },
           "spin2.serialPort": {
             "type": "string",

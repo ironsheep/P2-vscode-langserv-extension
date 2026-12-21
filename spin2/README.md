@@ -241,12 +241,12 @@ PRI pullUpValueForEnum(ePullupRqst) : pullup
 
 Built-in compile, download, and serial communication support for P1 and P2 hardware:
 
-- **Automatic toolchain discovery** — PNut, PNut-TS, and FlexSpin compilers are automatically found in well-known install directories and PATH
-- **Automatic PropPlug discovery** — USB-attached PropPlug devices are enumerated and selectable
+- **Automatic toolchain discovery**: PNut, PNut-TS, PNut-Fusion (**pnuts**, which builds both P1 and P2), and FlexSpin compilers are automatically found in well-known install directories and PATH
+- **Automatic PropPlug discovery**: USB-attached PropPlug devices are enumerated and selectable
 - **"Spin2: Select Compiler"** and **"Spin2: Add Compiler"** commands for managing compiler configurations
 - **Status bar controls** for switching between compile with/without debug(), download to FLASH/RAM, and selecting PropPlug devices
-- **Universal tasks file** supporting all compilers — workspace settings can override the project-wide compiler preference
-- Enable via `spinExtension.toolchain.enable` in settings
+- **Universal tasks file** supporting all compilers: workspace settings can override the project-wide compiler preference
+- Enable via `spinExtension.toolchain.advanced.enable` in settings
 
 ## Feature: Project Archive
 

@@ -22,6 +22,36 @@ Check [Keep a Changelog](http://keepachangelog.com/) for reminders on how to str
 
 _No unreleased changes at this time._
 
+## [2.13.0] - 2026-12-20
+
+PNut-Fusion (pnuts) as a compiler for P1 and P2, and a top-level file name that resolves to the file that exists
+
+### Added
+
+- **pnuts (PNut-Fusion) compiler**: found automatically in its install
+  folder or on PATH, with an absolute-path setting,
+  `spinExtension.toolchain.paths.PNutFusion`. Add Compiler accepts a file
+  named `pnuts` or `pnut-fusion`
+- pnuts builds P1 (`.spin` to `.binary`) and P2 (`.spin2` to `.bin`). P2
+  downloads as with pnut-ts, through PNut-Term-TS or loadp2. P1 downloads
+  with FlexProp's proploader when FlexProp is installed, and otherwise
+  compiles without a download control
+- Under pnuts the debug control is hidden on a P1 file, since pnuts has no
+  P1 debug
+
+### Changed
+
+- `spinExtension.toolchain.compiler.installationsFound` lists each
+  compiler by its program path, and Select Compiler shows that path, so
+  two compilers in one folder, such as pnut-ts and pnuts, both appear
+- The `topLevel` setting accepts a `.spin` or `.spin2` name, so
+  `top.spin` is no longer turned into `top.spin.spin2`. A bare name takes
+  the extension of the one file that exists. If both `name.spin` and
+  `name.spin2` exist, or neither does, the build stops with an error that
+  names the reason and writes no build settings
+- The dependencies view resolves the top-level name in the same folder as
+  the build, and moves to a new top file when the resolved one changes
+
 ## [2.12.4] - 2026-12-10
 
 Interface document fixes: a source with an upper-case extension is no
