@@ -24,7 +24,8 @@ _No unreleased changes at this time._
 
 ## [2.13.0] - 2026-12-20
 
-PNut-Fusion (pnuts) as a compiler for P1 and P2, and a top-level file name that resolves to the file that exists
+PNut-Fusion (pnuts) as a compiler for P1 and P2, and a top-level file
+name that resolves to the file that exists
 
 ### Added
 
@@ -51,6 +52,8 @@ PNut-Fusion (pnuts) as a compiler for P1 and P2, and a top-level file name that 
   names the reason and writes no build settings
 - The dependencies view resolves the top-level name in the same folder as
   the build, and moves to a new top file when the resolved one changes
+- Updated the `semver` package used by the language client to a version
+  with current security fixes
 
 ## [2.12.4] - 2026-12-10
 
