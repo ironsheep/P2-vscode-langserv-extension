@@ -3,6 +3,7 @@
 .vscode/**
 .claude/**
 .history/**
+.todo-mcp/**
 **/.history
 .devcontainer/**
 node_modules/**

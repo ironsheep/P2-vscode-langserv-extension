@@ -1,7 +1,7 @@
 # Derived dev image for the Spin2 Language Server extension.
 #
 # Bakes the network-heavy installs that previously ran in postCreateCommand on
-# EVERY container create (pnut-ts compiler + vsce) into cached layers, so
+# EVERY container create (pnut-ts and pnut-fusion compilers + vsce) into cached layers, so
 # rebuilds are cheap and offline.
 #
 # EARNED DIVERGENCE (DEVCONTAINER-STANDARD.md Rule 0): the fleet standard base
@@ -132,6 +132,26 @@ RUN cd /tmp/pnut \
          ! -name 'pnut-ts' ! -name 'pnut_ts' -exec cp {} /opt/pnut-ts-docs/ \; \
     && cd / && rm -rf /tmp/pnut \
     && pnut-ts --version
+
+# --- PNut-Fusion compiler (pnuts) ---------------------------------------------
+# Same pattern as pnut-ts above: the version is discovered from the newest
+# gitignored zip, and `pnuts --version` is the build-time smoke test. Compiles
+# both P1 (Spin/PASM) and P2 (Spin2/PASM2) source. As with pnut-ts, only the
+# primary name goes on PATH (the zip's `pnut-fusion -> pnuts` link is a symlink,
+# so `-type f` already skips it), and the remaining files (CommandLine.md,
+# P1.md, ...) go to /opt/pnut-fusion-docs.
+COPY pnut-fusion-linux-arm64-*.zip /tmp/pnut-fusion/
+RUN cd /tmp/pnut-fusion \
+    && ZIP="$(ls pnut-fusion-linux-arm64-*.zip | sort -V | tail -1)" \
+    && echo "Baking pnut-fusion from ${ZIP}" \
+    && unzip -oq "$ZIP" \
+    && cp "${ZIP%.zip}/pnut_fusion/pnuts" /usr/local/bin/pnuts \
+    && chmod +x /usr/local/bin/pnuts \
+    && mkdir -p /opt/pnut-fusion-docs \
+    && find "${ZIP%.zip}/pnut_fusion" -maxdepth 1 -type f \
+         ! -name 'pnuts' -exec cp {} /opt/pnut-fusion-docs/ \; \
+    && cd / && rm -rf /tmp/pnut-fusion \
+    && pnuts --version
 
 # --- FlexProp CLI (flexspin / flexcc / loadp2 / proploader) ------------------
 # linux-arm64 build of the FlexProp command-line tools (statically linked, no
