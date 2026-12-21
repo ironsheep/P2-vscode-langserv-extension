@@ -7,6 +7,7 @@
 import * as assert from 'assert';
 import {
   buildCompilersFound,
+  isPnutsCompilerName,
   PATH_FLEXSPIN,
   PATH_PNUT,
   PATH_PNUT_TERM_TS,
@@ -63,6 +64,55 @@ describe('Toolchain rules module', function () {
       assert.ok(!validCompilerIDs.includes('notacompiler'));
       const list = buildCompilersFound([{ compilerID: 'notacompiler', compilerFSpec: '/usr/local/bin/notacompiler' }]);
       assert.deepStrictEqual(list, {});
+    });
+  });
+
+  describe('isPnutsCompilerName', function () {
+    it('should take pnuts by its bare name', function () {
+      assert.ok(isPnutsCompilerName('pnuts'));
+    });
+
+    it('should take pnuts by its full path', function () {
+      assert.ok(isPnutsCompilerName('/usr/local/bin/pnuts'));
+    });
+
+    it('should take pnut-fusion as pnuts', function () {
+      assert.ok(isPnutsCompilerName('pnut-fusion'));
+    });
+
+    it('should take pnuts.exe and pnut-fusion.exe', function () {
+      assert.ok(isPnutsCompilerName('pnuts.exe'));
+      assert.ok(isPnutsCompilerName('pnut-fusion.exe'));
+    });
+
+    it('should take an upper-case Windows name', function () {
+      assert.ok(isPnutsCompilerName('PNUTS.EXE'));
+    });
+
+    it('should not take pnut-ts', function () {
+      assert.ok(!isPnutsCompilerName('pnut-ts'));
+    });
+
+    it('should not take pnut-term-ts', function () {
+      assert.ok(!isPnutsCompilerName('pnut-term-ts'));
+    });
+
+    it('should not take pnut_shell.bat', function () {
+      assert.ok(!isPnutsCompilerName('pnut_shell.bat'));
+    });
+
+    it('should not take pnutsx', function () {
+      assert.ok(!isPnutsCompilerName('pnutsx'));
+    });
+
+    it('should not take a name that only ends in pnuts or pnut-fusion', function () {
+      assert.ok(!isPnutsCompilerName('mypnuts'));
+      assert.ok(!isPnutsCompilerName('xpnut-fusion.exe'));
+    });
+
+    it('should not take pnut-fusion with a version or another extension', function () {
+      assert.ok(!isPnutsCompilerName('pnut-fusion-0.5.exe'));
+      assert.ok(!isPnutsCompilerName('pnuts.exe.bak'));
     });
   });
 

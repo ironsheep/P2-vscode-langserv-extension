@@ -1,5 +1,7 @@
 'use strict';
 
+import * as path from 'path';
+
 // Compiler and tool identifiers. Each ID is the program's name. This module loads without the VS Code host.
 
 export const PATH_FLEXSPIN: string = 'flexspin';
@@ -29,4 +31,14 @@ export function buildCompilersFound(discovered: DiscoveredCompiler[], existingLi
     }
   }
   return compilersFound;
+}
+
+// True when the file's base name, without a .exe extension, is exactly pnuts or pnut-fusion.
+// Case is ignored, so PNUTS.EXE is taken too.
+export function isPnutsCompilerName(filePath: string): boolean {
+  let name = path.basename(filePath).toLowerCase();
+  if (name.endsWith('.exe')) {
+    name = name.slice(0, -4);
+  }
+  return name === PATH_PNUTS || name === 'pnut-fusion';
 }

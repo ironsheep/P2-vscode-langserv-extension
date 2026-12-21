@@ -49,6 +49,7 @@ import {
   PATH_PNUT_TS,
   PATH_PNUT_TERM_TS,
   PATH_PNUTS,
+  isPnutsCompilerName,
   validCompilerIDs
 } from './spin.toolChain.rules';
 import { eResetType, reloadToolchainConfiguration, toolchainConfiguration } from './providers/spin.toolChain.configuration';
@@ -451,6 +452,9 @@ function registerCommands(context: vscode.ExtensionContext): void {
         } else if (fileName.includes('flexspin')) {
           compilerID = PATH_FLEXSPIN;
           configPathKey = 'toolchain.paths.flexspin';
+        } else if (isPnutsCompilerName(fileName)) {
+          compilerID = PATH_PNUTS;
+          configPathKey = 'toolchain.paths.PNutFusion';
         } else if (fileName.includes('pnut_shell') || fileName.startsWith('pnut')) {
           compilerID = PATH_PNUT;
           configPathKey = 'toolchain.paths.PNut';
@@ -459,7 +463,7 @@ function registerCommands(context: vscode.ExtensionContext): void {
         if (compilerID === undefined) {
           vscode.window.showWarningMessage(
             `Could not identify compiler type from filename [${path.basename(selectedPath)}]. ` +
-              `Expected: pnut-ts, pnut-term-ts, flexspin, or pnut_shell.bat`
+              `Expected: pnut-ts, pnut-term-ts, pnuts, flexspin, or pnut_shell.bat`
           );
         } else {
           // add to installationsFound
