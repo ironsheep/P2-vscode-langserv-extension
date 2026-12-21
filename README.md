@@ -34,7 +34,7 @@ Enable it in settings with `spinExtension.formatter.enable: true`. Click the sta
 2. **Select a theme.** After installation, the extension page opens automatically. Choose one of the Spin2 color themes from there before going further — this ensures your syntax highlighting looks right from the start.
 3. **Open** a `.spin2` or `.spin` file. The language server starts automatically and gives you syntax highlighting, error checking, hovers, and signature help.
 3. **Set your top-level file.** In your workspace `.vscode/settings.json`, add `"spin2.fNameTopLevel": "your_main_file.spin2"` so the extension can discover your full object tree.
-4. **Compile** with `Ctrl+Shift+B` (Cmd+Shift+B on macOS). The extension auto-detects installed compilers (FlexSpin, PNut-TS, PNut on Windows).
+4. **Compile** with `Ctrl+Shift+B` (Cmd+Shift+B on macOS). The extension auto-detects installed compilers (FlexSpin, PNut-TS, PNut-Fusion (pnuts), PNut on Windows).
 5. **Download** with `F10` (RAM) or `F11` (FLASH). Use the Status Bar controls to toggle debug mode and select your PropPlug.
 
 For platform-specific setup, see the guides for [Windows](TASKS-User-win.md), [macOS](TASKS-User-macOS.md), or [Raspberry Pi](TASKS-User-RPi.md).
@@ -82,8 +82,8 @@ Full **language server based** support for Spin2 and Pasm2 on the Parallax Prope
 
 ### Build and Download
 
-- **Compiler auto-detection** — supports **FlexSpin**, **PNut-TS**, and **PNut** (Windows only)
-- **Downloader/debugger auto-detection** — supports **loadp2** (FlexProp), **PNut-TS** (built-in loader), and **PNut-Term-TS** (debug terminal with loader)
+- **Compiler auto-detection** — supports **FlexSpin**, **PNut-TS**, **PNut-Fusion** (**pnuts**, which builds both P1 and P2), and **PNut** (Windows only)
+- **Downloader/debugger auto-detection** — supports **loadp2** (FlexProp), **PNut-TS** and **pnuts** (P2, through PNut-Term-TS or loadp2), and **PNut-Term-TS** (debug terminal with loader). P1 files built with pnuts download with FlexProp's **proploader** when FlexProp is installed
 - **Include path auto-discovery** — the extension scans your project and configures include paths for both the compiler and language server
 - **Status Bar controls** — toggle debug compilation on/off, switch between RAM and FLASH download, and select your PropPlug
 - **Per-workspace settings** — choose the default compiler and downloader globally or override per project
@@ -97,9 +97,9 @@ The extension also provides Spin and Pasm support for the Propeller 1. P1 users 
 - Full Code Navigation — Go to Definition, Find All References, Workspace Symbol Search, Rename Symbol, Document Highlight, Document Links, Outline View, and Object Hierarchy View
 - All Code Generation features (Doc-Comments, Public Interface Docs, Hierarchy Reports)
 - All Editor Features (Screen Coloring, Elastic Tabstops, Edit Modes, Color Themes)
-- Compile support via **FlexSpin**
+- Compile support via **FlexSpin** or **PNut-Fusion** (**pnuts**); pnuts downloads P1 with FlexProp's **proploader** when FlexProp is installed
 
-**Not yet available for P1:** built-in download to hardware and Go to Type Definition (STRUCT is a Spin2 language construct).
+**Not yet available for P1:** a built-in downloader of our own (PNut-Term-TS does not download P1 yet), and Go to Type Definition (STRUCT is a Spin2 language construct).
 
 ### Language Version Tracking
 

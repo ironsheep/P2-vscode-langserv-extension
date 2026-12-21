@@ -12,7 +12,7 @@ This document is being developed over time as we prove-out a working environment
 
 To date, we have installations, compilation and downloading from **Windows** (_this page_), [**MacOS**](TASKS-User-macOS.md), and [**RaspiOS**](TASKS-User-RPi.md) (the Raspberry Pi OS - a Debian derived distribution).
 
-Also, to date, we have building and download for **flexprop**, **PNut-TS**, **PNut-Term-TS**, and **PNut** (*PNut is windows or windows emulator only.*) with direct USB-attached boards.
+Also, to date, we have building and download for **flexprop**, **PNut-TS**, **PNut-Fusion** (**pnuts**, which builds both P1 and P2), **PNut-Term-TS**, and **PNut** (*PNut is windows or windows emulator only.*) with direct USB-attached boards.
 
 ## Table of Contents
 
@@ -25,6 +25,7 @@ On this Page:
 - [Installation and Setup](#development-machine-setup-and-configuration) - preparing your machine for P2 development using tools from within vscode
   - [Installing FlexProp](#installing-flexprop-on-windows)
   - [Installing PNut-TS](#installing-pnut-ts-on-windows)
+  - [Installing PNut-Fusion (pnuts)](#installing-pnut-fusion-pnuts-on-windows)
   - [Installing PNut-Term-TS](#installing-pnut-term-ts-on-windows)
   - [Installing PNut](#installing-pnut-on-windows)
 - [Tasks in VScode](#tasks-in-vscode) - this provides more detail about vscode tasks and lists work that is still needing to be done
@@ -45,6 +46,8 @@ Additional pages:
 
 ```text
 Latest Updates:
+20 Dec 2026
+- Added PNut-Fusion (pnuts) installation section
 18 Mar 2026
 - Updated tasks file in support of Spin2 v2.9.0 and later
 09 Nov 2025
@@ -117,6 +120,23 @@ For each P2 Project:
 - Install a settings.json file identifying the project top-level file
   - Make sure the name of your top-level file is correctly placed in this settings.json file
 
+## Enabling P1 and P2 Code Development with PNut-Fusion (pnuts)
+
+Additionally, you can use PNut-Fusion on your Windows machine under VScode. It builds P1 (`.spin`) and P2 (`.spin2`) files. To complete your setup you'll need to:
+
+One time:
+
+- Install PNut-Fusion for all users to use on your windows machine
+- Add our tasks to the user tasks.json file (_works across all your P2 projects_)
+- Remove any old compile/download keybindings you may have.
+
+For each project:
+
+- Install a settings.json file identifying the project top-level file
+  - Make sure the name of your top-level file is correctly placed in this settings.json file
+
+P2 files download with PNut-Term-TS, as with PNut-TS. P1 files download with FlexProp's **proploader**, so install FlexProp as well if you want to download P1 programs. Without it a P1 file still compiles under pnuts, but the extension shows no download control.
+
 ## Enabling P2 Code Download and Debugging with PNut-Term-TS
 
 To complete your setup so you can use PNut-Term-TS on your Windows machine under VScode you'll need to:
@@ -125,7 +145,7 @@ One time:
 
 - Install PNut-Term-TS for all users to use on your windows machine
 
-*The spin2 extension for VSCode will automatically see and use PNut-Term-TS when you select the PNut-TS compiler.*
+*The spin2 extension for VSCode will automatically see and use PNut-Term-TS when you select the PNut-TS or pnuts compiler for a P2 file.*
 
 ## Enabling P2 Code Development with PNut
 
@@ -150,7 +170,7 @@ I have mostly macs for development but I also have a Windows machine and a numbe
 
 - **Synchronize your VSCode settings and extensions** automatically by installing and using the **Settings Sync** VScode extension. Any changes you make to one machine then will be sync'd to your other VScode machines.
 
-- **Be very consistent in where you install tools** for each type of OS. (e.g., for all Windows machines make sure you install FlexProp, PNut-TS, and PNut, in the same location on each Windows machine.) By being consistent your tasks will run no matter which machine you are running on.
+- **Be very consistent in where you install tools** for each type of OS. (e.g., for all Windows machines make sure you install FlexProp, PNut-TS, PNut-Fusion, and PNut, in the same location on each Windows machine.) By being consistent your tasks will run no matter which machine you are running on.
   There is nothing worse than trying to remember where you installed a specific tool on the machine you are currently logged into. Because you install say FlexProp in the same place on all your Raspberry Pi's you will know where to find it no matter which RPi you are logged in to.
 
   - All like operating systems should have a specific tool installed in the same location on each. (e.g., all Windows machines have FlexProp installed in one location, all macOS machines have FlexProp installed in a different location that on Windows but it is the same location across all Macs, etc.)
@@ -227,6 +247,37 @@ Like we do on the other platforms here's the suggested update strategy:
 
 **NOTE:** We use this move-aside technique for updating the PNut-TS compiler. When a language compiler is updated more frequently it is not uncommon to one or twice a year experience a breaking change in how the new compiler handles your existing code. Assuming the version you are moving aside works well against all your projects, we move it aside and install the new version. Should you find that the new version doesn't work well against one of your projects you will still have the prior version so you can build the project with the older version that would fail with the new version. _You can always skip this move-aside step if you don't care about this issue._
 
+### Installing PNut-Fusion (pnuts) on Windows
+
+PNut-Fusion is one native program, so there is nothing to install beside it: no Node.js, no runtime.
+
+On Windows machines we get the latest binaries by downloading a `pnut-fusion-win-{arch}-{MMmmpp}.zip` file from the [PNut-Fusion Releases](https://github.com/ironsheep/PNut-Fusion/releases) page under the [Assets] dropdown, and unpacking the zip file to produce a `pnut_fusion` folder containing the new version.
+
+#### Install PNut-Fusion
+
+Architecture specific PNut-Fusion .zip files available for Windows:
+
+| Archive Name | Operating System | Architecture | Unpack Leaves
+| --- | --- | --- | --- |
+| pnut-fusion-win-arm64-{MMmmpp}.zip| Windows | Arm 64 bit | pnut-fusion-win-arm64-{MMmmpp}/ folder holding pnut_fusion/
+| pnut-fusion-win-x64-{MMmmpp}.zip| Windows | Intel x86-64 bit | pnut-fusion-win-x64-{MMmmpp}/ folder holding pnut_fusion/
+
+**NOTE:** *where -MMmmpp is the packed release version. (E.g., 000500 means v0.5.0.)*
+
+We use the same root directory as PNut-TS. Unpack the .zip file into `C:\Programs\IronSheepProductions\`. Inside the folder named after the .zip file is the pnut\_fusion folder. Move it out of the .zip-named folder into `C:\Programs\IronSheepProductions\`, then remove the now empty .zip-named folder. In the end you should have a `C:\Programs\IronSheepProductions\pnut_fusion\` folder with a pnuts.exe file within it along with other documentation. You can keep PNut-TS installed beside it.
+
+Finish up by adding `C:\Programs\IronSheepProductions\pnut_fusion` to PATH as described in [add a new PATH element](#os-windows).
+
+#### Update PNut-Fusion
+
+Like we do on the other platforms here's the suggested update strategy:
+
+- Download and zip the latest version from [PNut-Fusion Releases](https://github.com/ironsheep/PNut-Fusion/releases) page under the [Assets] dropdown.
+- Remove any `C:\Programs\IronSheepProductions\pnut_fusion-prior` (the prior version of PNut-Fusion)
+- Rename your existing `C:\Programs\IronSheepProductions\pnut_fusion` folder to `C:\Programs\IronSheepProductions\pnut_fusion-prior`
+- Create a new empty directory `C:\Programs\IronSheepProductions\pnut_fusion`
+- Unpack the latest downloaded .zip into the newly re-created `C:\Programs\IronSheepProductions\pnut_fusion` folder
+
 ### Installing PNut-Term-TS on Windows
 
 On Windows machines we get the latest binaries by downloading a `pnut-term-ts-{os-arch}-{MMmmpp}.zip` file from the [PNut-Term-TS Releases](https://github.com/ironsheep/PNut-Term-TS/releases) page under the [Assets] dropdown, and unpacking the zip file to produce a `pnut_term_ts` folder containing the new version.
@@ -297,12 +348,13 @@ I haven't found the need to keep any prior version. I simply:
 
 Once we've installed our compiler(s) we need to make sure that all users can use them from the command line. We do this by adding the path to each compiler to the System Environment settings PATH variable.
 
-We have three compilers and new PNut-Term-TS mentioned above. If you are using the paths I use then we have:
+We have four compilers and new PNut-Term-TS mentioned above. If you are using the paths I use then we have:
 
 | Compiler | Path
 | --- | --- |
 | FlexProp | C:\Programs\TotalSpectrum\FlexProp
 | PNut-TS | C:\Programs\IronSheepProductions\pnut_ts
+| PNut-Fusion (pnuts) | C:\Programs\IronSheepProductions\pnut_fusion
 | PNut-Term-TS | C:\Programs\IronSheepProductions\pnut\_term\_ts
 | PNut | C:\Program Files (x86)\Parallax Inc\PNut
 
@@ -312,9 +364,9 @@ On windows the search path for programs is maintained by the **Windows Settings 
 
 **NOTE** _the above is referring to **Windows 10** settings names. On earlier versions of Windows the concept is the same. Locate the environment values and make the appropriate changes._
 
-From here on, when we run in terminal windows, we can invoke the FlexProp, pnut-ts, pnut-term-ts, and PNut binaries by name without using the path to them.
+From here on, when we run in terminal windows, we can invoke the FlexProp, pnut-ts, pnuts, pnut-term-ts, and PNut binaries by name without using the path to them.
 
-**NOTE:** The PNut-TS executable is named `pnut-ts`. For backwards compatibility, a `pnut_ts` alias is also provided, so existing scripts will continue to work.
+**NOTE:** The PNut-TS executable is named `pnut-ts`. For backwards compatibility, a `pnut_ts` alias is also provided, so existing scripts will continue to work. The PNut-Fusion executable is named `pnuts`, and `pnut-fusion` is a second name for the same program.
 
 ## Tasks in VScode
 
@@ -550,9 +602,9 @@ We have multiple tasks that need to know the name of our top-level file. So we a
 
 Once we have this file in place, then our `tasks.json` file can access this value using the form: `${config:spin2.fNameTopLevel}`
 
-**NOTE**: The value includes the `.spin2` file extension.
+**NOTE**: The value can include the `.spin` or `.spin2` file extension. A bare name takes the extension of the one file that exists. If both name.spin and name.spin2 exist, or neither does, the build stops with an error that names the reason.
 
-You need to find the line containing "jm\_p2-es\_matrix\_control\_demo.spin2" and replace it with the name of your top-level file (including the `.spin2` extension).
+You need to find the line containing "jm\_p2-es\_matrix\_control\_demo.spin2" and replace it with the name of your top-level file (with its `.spin` or `.spin2` extension, or bare).
 
 
 

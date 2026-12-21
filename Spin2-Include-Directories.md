@@ -34,7 +34,7 @@ The compiler needs to locate `isp_hub75_color.spin2` and `isp_hub75_display.spin
 
 The Include Directories feature handles this for you. It scans your workspace, reads the OBJ references in your `.spin2` files, and figures out which directories contain the objects each folder needs. From there it:
 
-- **Tells the compiler** where to look (by generating `-I` flags for FlexSpin and PNut-TS)
+- **Tells the compiler** where to look (by generating `-I` flags for FlexSpin, PNut-TS, and PNut-Fusion (pnuts))
 - **Tells the language server** where to look (so hover documentation, go-to-definition, and semantic highlighting all work across file boundaries)
 
 In short: you organize your project however you like, and the extension makes sure everything still connects.

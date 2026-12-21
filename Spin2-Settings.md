@@ -105,13 +105,13 @@ ToolChain Adjustments:
 You will be modifying only a couple of the values in this section. The remainder are determined when VSCode starts or when you interact with status-bar controls. The following are the values you will be periodically adjusting.
 
 - **Enable Advanced Toolchain support** - This enables all of the toolchain behaviors (off by default)
-- **Installations Found** - Lists which compilers were found to be installed on this machine
+- **Installations Found** - Lists which compilers were found to be installed on this machine, each by its program path (so pnut-ts and pnuts, which install side by side, both appear)
 - **Selected Compiler** - Choose the compiler you wish to use (set for User/Workspace)
 - **Enable listing output**- Enable/disable .lst file output (default: enabled)
 - **Flexspin Debug**- Select between -gbrk and -g
 - **Enable Compatibility PST**- selects which terminal behavior will be used
 - **Enter Terminal After**- select one of [ never, when debug() enabled, or always ]
-- **User Pnut Term TS** - enable to use pnut-term-ts with all compilers (default: disabled, use only with pnut-ts)
+- **User Pnut Term TS** - enable to use pnut-term-ts with all compilers (default: disabled; pnut-ts, and pnuts for P2, use it without this setting)
 - **User Baudrate**- Enter the comms rate for you application serial debug output
 
 The following affect visiblity and control of non-Parallax PropPlugs:

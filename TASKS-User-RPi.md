@@ -13,7 +13,7 @@ This document is being developed over time as we prove-out a working environment
 
 To date, we have installations, compilation and downloading from [**Windows**](TASKS-User-win.md), [**MacOS**](TASKS-User-macOS.md), and **RaspiOS** (_this page_) (the Raspberry Pi OS - a Debian derived distribution).
 
-Also, to date, we have building and download for **flexprop**, **PNut-TS**, **PNut-Term-TS**, and **PNut** (*PNut is windows or windows emulator only.*) with direct USB-attached boards.
+Also, to date, we have building and download for **flexprop**, **PNut-TS**, **PNut-Fusion** (**pnuts**, which builds both P1 and P2), **PNut-Term-TS**, and **PNut** (*PNut is windows or windows emulator only.*) with direct USB-attached boards.
 
 ## Table of Contents
 
@@ -25,6 +25,7 @@ On this Page:
 - [Installation and Setup](#development-machine-setup-and-configuration) - preparing your machine for P2 development using tools from within vscode
   - [Installing FlexProp](#installing-flexprop-on-rpilinux)
   - [Installing PNut-TS](#installing-pnut-ts-on-rpilinux)
+  - [Installing PNut-Fusion (pnuts)](#installing-pnut-fusion-pnuts-on-rpilinux)
   - [Installing PNut-Term-TS](#installing-pnut-term-ts-on-rpilinux)
 - [Tasks in VScode](#tasks-in-vscode) - this provides more detail about vscode tasks and lists work that is still needing to be done
   - [Adding the P2 Tasks](#adding-the-p2-tasks)
@@ -44,6 +45,8 @@ Additional pages:
 
 ```
 Latest Updates:
+20 Dec 2026
+- Added PNut-Fusion (pnuts) installation section
 18 Mar 2026
 - Updated tasks file in support of Spin2 v2.9.0 and later
 09 Nov 2025
@@ -117,6 +120,24 @@ For each P2 Project:
 - Install a settings.json file identifying the project top-level file
     - Make sure the name of your top-level file is correctly placed in this settings.json file
 
+## Enabling P1 and P2 Code Development with PNut-Fusion (pnuts) on Raspberry Pi
+
+Additionally, you can use PNut-Fusion on your Raspberry Pi under VScode. It builds P1 (`.spin`) and P2 (`.spin2`) files. To complete your setup you'll need to:
+
+One time:
+
+- Install PNut-Fusion for all users to use on your RPi
+- Enable USB PropPlug recognition on RPi
+- Add our tasks to the user tasks.json file (*works across all your P2 projects*)
+- Remove any old compile/download keybindings you may have.
+
+For each project:
+
+- Install a settings.json file identifying the project top-level file
+    - Make sure the name of your top-level file is correctly placed in this settings.json file
+
+P2 files download with PNut-Term-TS, as with PNut-TS. P1 files download with FlexProp's **proploader**, so install FlexProp as well if you want to download P1 programs. Without it a P1 file still compiles under pnuts, but the extension shows no download control.
+
 ## Enabling P2 Code Download and Debugging with PNut-Term-TS
 
 To complete your setup so you can use PNut-Term-TS on your Raspberry Pi under VScode you'll need to:
@@ -125,7 +146,7 @@ One time:
 
 - Install PNut-Term-TS for all users to use on your RPi
 
-*The spin2 extension for VSCode will automatically see and use PNut-Term-TS when you select the PNut-TS compiler.*
+*The spin2 extension for VSCode will automatically see and use PNut-Term-TS when you select the PNut-TS or pnuts compiler for a P2 file.*
 
 
 ## Being consistent in your machine configuration
@@ -134,7 +155,7 @@ I have mostly macs for development but I also have a Windows machine and a numbe
 
 - **Synchronize your VSCode settings and extensions** automatically by installing and using the **Settings Sync** VScode extension. Any changes you make to one machine then will be sync'd to your other VScode machines.
 
-- **Be very consistent in where you install tools** for each type of OS. (e.g., for all Windows machines make sure you install FlexProp, PNut-TS, and PNut, in the same location on each Windows machine.) By being consistent your tasks will run no matter which machine your are running on.
+- **Be very consistent in where you install tools** for each type of OS. (e.g., for all Windows machines make sure you install FlexProp, PNut-TS, PNut-Fusion, and PNut, in the same location on each Windows machine.) By being consistent your tasks will run no matter which machine your are running on.
   There is nothing worse than trying to remember where you installed a specific tool on the machine you are currently logged into. Because you install say FlexProp in the same place on all your Raspberry Pi's you will know where to find it no matter which RPi you are logged in to.
 
   - All like operating systems should have a specific tool installed in the same location on each. (e.g., all Windows machines have FlexProp installed in one location, all macOS machines have FlexProp installed in a different location that on Windows but it is the same location across all Macs, etc.)
@@ -280,6 +301,56 @@ cd -                  # return to the directory you were in before you entered {
 
 **NOTE:** We use this move-aside technique for updating the PNut-TS compiler. When a language compiler is updated more frequently it is not uncommon to one or twice a year experience a breaking change in how the new compiler handles your existing code. Assuming the version you are moving aside works well against all your projects, we move it aside and install the new version. Should you find that the new version doesn't work well against one of your projects you will still have the prior version so you can build the project with the older version that would fail with the new version. _You can always skip this move-aside step if you don't care about this issue._
 
+### Installing PNut-Fusion (pnuts) on RPi/Linux
+
+PNut-Fusion is one native program, so there is nothing to install beside it: no Node.js, no runtime.
+
+On the Raspberry Pi platform we get the latest binaries by downloading a `pnut-fusion-{os-arch}-{MMmmpp}.zip` file from the [PNut-Fusion Releases](https://github.com/ironsheep/PNut-Fusion/releases) page under the [Assets] dropdown, and unpacking the zip file to produce a `pnut_fusion` folder containing the new compiler and its documents.
+
+#### Install PNut-Fusion: RaspiOS
+
+Architecture specific PNut-Fusion .zip files available for RPi/Linux:
+
+| Archive Name | Operating System | Architecture | Unpack Leaves
+| --- | --- | --- | --- |
+| pnut-fusion-linux-arm64-{MMmmpp}.zip | Linux, RPi | Arm 64 bit | pnut-fusion-linux-arm64-{MMmmpp}/ folder holding pnut_fusion/
+| pnut-fusion-linux-x64-{MMmmpp}.zip| Linux | Intel x86-64 bit | pnut-fusion-linux-x64-{MMmmpp}/ folder holding pnut_fusion/
+
+**NOTE:** *where -MMmmpp is the packed release version. (E.g., 000500 means v0.5.0.)*
+
+We use the same root directory as FlexProp and PNut-TS. Unzip the downloaded file and move the new `pnut_fusion` folder into place:
+
+ ```bash
+ # unzip folder
+ unzip pnut-fusion-{os-arch}-{MMmmpp}.zip  # should leave a new folder pnut-fusion-{os-arch}-{MMmmpp}/ holding pnut_fusion/
+ # move the pnut_fusion folder to our /opt tree, right along side flexprop and pnut_ts
+ sudo mv pnut-fusion-{os-arch}-{MMmmpp}/pnut_fusion /opt
+ ```
+
+ (**NOTE** *We use `sudo` because the normal user is not able to write in the /opt tree.*)
+
+Additionally, I [added a new PATH element](#setting-paths-for-your-p2-compilerstools) in my ~/.profile file to point to the pnut_fusion directory.  Now if you are running interactively on this RPi you can reference the pnuts executable by name and it will run.
+
+#### Update PNut-Fusion: RaspiOS
+
+If I'm updating to a new version I do the following after downloading the latest version from [PNut-Fusion Releases](https://github.com/ironsheep/PNut-Fusion/releases) page under the [Assets] dropdown.:
+
+```bash
+# remove old prior version
+sudo rm -rf /opt/pnut_fusion-prior
+# move current to prior
+sudo mv /opt/pnut_fusion /opt/pnut_fusion-prior
+# navigate to the download
+cd {downloadFolder}   # to location where you downloaded the latest .zip of PNut-Fusion
+# extract the new folder
+unzip pnut-fusion-{os-arch}-{MMmmpp}.zip   # should leave a new folder pnut-fusion-{os-arch}-{MMmmpp}/ holding pnut_fusion/
+# move folder into place
+sudo mv pnut-fusion-{os-arch}-{MMmmpp}/pnut_fusion /opt  # move the new folder to our /opt tree, right along side flexprop
+# remove the .zip and the folder it left, as they're no longer needed
+rm -r pnut-fusion-{os-arch}-{MMmmpp}.zip pnut-fusion-{os-arch}-{MMmmpp}
+cd -                  # return to the directory you were in before you entered {downloadFolder}
+```
+
 ### Installing PNut-Term-TS on RPi/Linux
 
 On the Raspberry Pi platform we get the latest binaries by downloading a `pnut-term-ts-{os-arch}-{MMmmpp}.zip` file from the [PNut-Term-TS Releases](https://github.com/ironsheep/PNut-Term-TS/releases) page under the [Assets] dropdown, and unpacking the zip file to produce a `pnut_term_ts` folder containing the new version.
@@ -368,6 +439,17 @@ if [ -d "/opt/pnut_ts" ] ; then
 fi
 ```
 
+If you installed PNut-Fusion you will also want to do this for it as well.
+
+Here I edit my ~/.profile (or .bashrc) and add the path to pnut_fusion.
+
+```bash
+# set PATH so it includes optional install of pnut_fusion if it exists
+if [ -d "/opt/pnut_fusion" ] ; then
+    PATH="$PATH:/opt/pnut_fusion"
+fi
+```
+
 If you installed PNut-Term-TS you will also want to do this for it as well.
 
 Here I edit my ~/.profile (or .bashrc) and add the path to pnut\_term\_ts.
@@ -379,9 +461,9 @@ if [ -d "/opt/pnut_term_ts" ] ; then
 fi
 ```
 
-From here on when I start new terminal windows we can invoke the flexprop binaries or pnut-ts by name without using the path to them.
+From here on when I start new terminal windows we can invoke the flexprop binaries, pnut-ts, or pnuts by name without using the path to them.
 
-**NOTE:** The executable is named `pnut-ts`. For backwards compatibility, a `pnut_ts` alias is also provided, so existing scripts will continue to work.
+**NOTE:** The executable is named `pnut-ts`. For backwards compatibility, a `pnut_ts` alias is also provided, so existing scripts will continue to work. The PNut-Fusion executable is named `pnuts`, and `pnut-fusion` is a second name for the same program.
 
 ## Tasks in VScode
 
@@ -617,9 +699,9 @@ We have multiple tasks that need to know the name of our top-level file. So we a
 
 Once we have this file in place, then our `tasks.json` file can access this value using the form: `${config:spin2.fNameTopLevel}`
 
-**NOTE**: The value includes the `.spin2` file extension.
+**NOTE**: The value can include the `.spin` or `.spin2` file extension. A bare name takes the extension of the one file that exists. If both name.spin and name.spin2 exist, or neither does, the build stops with an error that names the reason.
 
-You need to find the line containing "jm\_p2-es\_matrix\_control\_demo.spin2" and replace it with the name of your top-level file (including the `.spin2` extension).
+You need to find the line containing "jm\_p2-es\_matrix\_control\_demo.spin2" and replace it with the name of your top-level file (with its `.spin` or `.spin2` extension, or bare).
 
 ## Did I miss anything?
 
