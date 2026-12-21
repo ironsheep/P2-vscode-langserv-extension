@@ -26,6 +26,7 @@ import {
   activeSpin1or2Filespec,
   findDebugBaud,
   isSpin2Document,
+  isSpin1File,
   isSpin2File,
   isSpin1or2File,
   isSpinOrPasmDocument,
@@ -40,7 +41,11 @@ import { createStatusBarPropPlugItem, updateStatusBarPropPlugItem } from './prov
 import { createStatusBarTabIndentItem, updateStatusBarTabIndentItem, profileDisplayName } from './providers/spin.tabIndent.statusBarItem';
 import {
   buildCompilersFound,
+  canBuildP1,
   DiscoveredCompiler,
+  LoaderControls,
+  loaderControlsFor,
+  LoaderFileKind,
   PATH_FLEXSPIN,
   PATH_LOADER_BIN,
   PATH_LOADP2,
@@ -1595,7 +1600,7 @@ async function updateStatusBarItems(callerId: string): Promise<void> {
   let argumentInterp: string = 'undefined';
   let haveSpin1or2Document: boolean = false;
   let haveSpin2Document: boolean = false;
-  let haveCompilerAndDocument: boolean = false; // haveSpin2Document && pnut or pnut-ts || haveSpin1or2Document && flexspin;
+  let haveCompilerAndDocument: boolean = false; // any of the debug, download or PropPlug controls shows for this document and compiler
   const showInsertModeIndicator: boolean = tabConfiguration.enable == true;
   let docVersion: number = -1;
   const textEditor: vscode.TextEditor | undefined = vscode.window.activeTextEditor;
@@ -1614,11 +1619,8 @@ async function updateStatusBarItems(callerId: string): Promise<void> {
     }
 
     // we show debug/download/propplug controls only if we can compile and/or download
-    if (cachedIsCompilerInstalled && selectedCompilerId == PATH_FLEXSPIN && haveSpin1or2Document) {
-      haveCompilerAndDocument = true;
-    } else if (cachedIsCompilerInstalled && haveSpin2Document) {
-      haveCompilerAndDocument = true;
-    }
+    const controls: LoaderControls = loaderControlsForDocument(textDocument, selectedCompilerId);
+    haveCompilerAndDocument = controls.debug || controls.download || controls.propPlug;
   }
   const updateModeSBItem = haveSpin1or2Document != priorHaveSpin1or2Document;
   if (updateModeSBItem) {
@@ -1671,24 +1673,31 @@ async function updateStatusBarItems(callerId: string): Promise<void> {
   }
 }
 
+function loaderControlsForDocument(textDocument: vscode.TextDocument, selectedCompilerId: string | undefined): LoaderControls {
+  let fileKind: LoaderFileKind = 'other';
+  if (isSpin2Document(textDocument)) {
+    fileKind = 'spin2';
+  } else if (isSpin1File(textDocument.fileName)) {
+    fileKind = 'spin';
+  } else if (isSpinOrPasmDocument(textDocument)) {
+    fileKind = 'pasm';
+  }
+  const proploaderFound: boolean = toolchainConfiguration.toolPaths[PATH_PROPLOADER] !== undefined;
+  return loaderControlsFor(selectedCompilerId, cachedIsCompilerInstalled, fileKind, proploaderFound);
+}
+
 function showHideLoaderSBControls(textDocument: vscode.TextDocument) {
-  const haveSpin1or2Document: boolean = isSpinOrPasmDocument(textDocument);
-  const haveSpin2Document: boolean = isSpin2Document(textDocument);
-  let haveCompilerAndDocument: boolean = false; // haveSpin2Document && pnut or pnut-ts || haveSpin1or2Document && flexspin;
   const selectedCompilerId: string | undefined = toolchainConfiguration.selectedCompilerID;
   // we show debug/download/propplug controls only if we can compile and/or download
-  if (cachedIsCompilerInstalled && selectedCompilerId == PATH_FLEXSPIN && haveSpin1or2Document) {
-    haveCompilerAndDocument = true;
-  } else if (cachedIsCompilerInstalled && haveSpin2Document) {
-    haveCompilerAndDocument = true;
-  }
+  const controls: LoaderControls = loaderControlsForDocument(textDocument, selectedCompilerId);
+  const haveCompilerAndDocument: boolean = controls.debug || controls.download || controls.propPlug;
 
   // advanced toolchain support must be enabled
   if (haveCompilerAndDocument && toolchainConfiguration.advancedToolChainEnabled) {
-    updateStatusBarCompileDebugItem(true);
-    updateStatusBarFlashDownloadItem(true);
-    logExtensionMessage(`* SHOW SB-ITEM prop PLUG`);
-    updateStatusBarPropPlugItem(true);
+    updateStatusBarCompileDebugItem(controls.debug);
+    updateStatusBarFlashDownloadItem(controls.download);
+    logExtensionMessage(`* SHOW SB-ITEM prop PLUG (${controls.propPlug})`);
+    updateStatusBarPropPlugItem(controls.propPlug);
   } else {
     hideSpin2StatusBarItems();
     logExtensionMessage(`* HIDE SB-ITEM prop PLUG`);
@@ -1897,8 +1906,8 @@ async function ensureIsGoodCompilerSelection(): Promise<boolean> {
     } else {
       if (!isSpin1or2File(spin1or2Filename)) {
         errorMsg = `File [${spin1or2Filename}] ERROR: not a P1 or P2 source file!`;
-      } else if (selectedCompilerId != PATH_FLEXSPIN) {
-        // if we have no source file then we have a .spin file vs. a .spin2 file
+      } else if (!canBuildP1(selectedCompilerId)) {
+        // a .spin file is a P1 source file, which only FlexSpin and pnuts can build
         //   this is not legal for pnut or pnut-ts!
         if (spin1or2Filename.endsWith('.spin')) {
           errorMsg = `File [${spin1or2Filename}] ERROR: [${selectedCompilerId}] only supports .spin2 files`;

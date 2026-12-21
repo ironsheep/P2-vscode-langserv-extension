@@ -33,6 +33,46 @@ export function buildCompilersFound(discovered: DiscoveredCompiler[], existingLi
   return compilersFound;
 }
 
+// True when the selected compiler can build a P1 (.spin) file. FlexSpin and pnuts can; pnut, pnut-ts and none selected cannot.
+export function canBuildP1(selectedCompilerId: string | undefined): boolean {
+  return selectedCompilerId === PATH_FLEXSPIN || selectedCompilerId === PATH_PNUTS;
+}
+
+export type LoaderFileKind = 'spin' | 'spin2' | 'pasm' | 'other';
+
+export interface LoaderControls {
+  debug: boolean;
+  download: boolean;
+  propPlug: boolean;
+}
+
+// Which of the debug, download and PropPlug status bar controls to show for the active document.
+// Every compiler shows all three for a .spin2 file. A compiler that builds P1 also shows all three for .spin and .p2asm files,
+// except pnuts: it refuses -d for P1, so it shows no debug control for .spin, and it downloads P1 only through
+// proploader, so download and PropPlug show only when proploader was discovered. pnuts shows nothing for .p2asm.
+export function loaderControlsFor(
+  selectedCompilerId: string | undefined,
+  compilerInstalled: boolean,
+  fileKind: LoaderFileKind,
+  proploaderFound: boolean
+): LoaderControls {
+  const all: LoaderControls = { debug: true, download: true, propPlug: true };
+  const none: LoaderControls = { debug: false, download: false, propPlug: false };
+  if (!compilerInstalled) {
+    return none;
+  }
+  if (fileKind === 'spin2') {
+    return all;
+  }
+  if (!canBuildP1(selectedCompilerId)) {
+    return none;
+  }
+  if (selectedCompilerId === PATH_PNUTS) {
+    return fileKind === 'spin' ? { debug: false, download: proploaderFound, propPlug: proploaderFound } : none;
+  }
+  return fileKind === 'other' ? none : all;
+}
+
 // True when the file's base name, without a .exe extension, is exactly pnuts or pnut-fusion.
 // Case is ignored, so PNUTS.EXE is taken too.
 export function isPnutsCompilerName(filePath: string): boolean {

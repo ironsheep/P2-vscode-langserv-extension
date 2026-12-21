@@ -7,7 +7,10 @@
 import * as assert from 'assert';
 import {
   buildCompilersFound,
+  canBuildP1,
   isPnutsCompilerName,
+  LoaderFileKind,
+  loaderControlsFor,
   PATH_FLEXSPIN,
   PATH_PNUT,
   PATH_PNUT_TERM_TS,
@@ -113,6 +116,73 @@ describe('Toolchain rules module', function () {
     it('should not take pnut-fusion with a version or another extension', function () {
       assert.ok(!isPnutsCompilerName('pnut-fusion-0.5.exe'));
       assert.ok(!isPnutsCompilerName('pnuts.exe.bak'));
+    });
+  });
+
+  describe('canBuildP1', function () {
+    it('should be true for FlexSpin and pnuts', function () {
+      assert.strictEqual(canBuildP1(PATH_FLEXSPIN), true);
+      assert.strictEqual(canBuildP1(PATH_PNUTS), true);
+    });
+
+    it('should be false for pnut-ts, pnut, pnut-term-ts and no compiler selected', function () {
+      assert.strictEqual(canBuildP1(PATH_PNUT_TS), false);
+      assert.strictEqual(canBuildP1(PATH_PNUT), false);
+      assert.strictEqual(canBuildP1(PATH_PNUT_TERM_TS), false);
+      assert.strictEqual(canBuildP1(undefined), false);
+    });
+  });
+
+  describe('loaderControlsFor', function () {
+    const all = { debug: true, download: true, propPlug: true };
+    const none = { debug: false, download: false, propPlug: false };
+    const kinds: LoaderFileKind[] = ['spin', 'spin2', 'pasm', 'other'];
+
+    it('should give FlexSpin the answers it gave before: all controls for .spin, .spin2 and .p2asm, with or without proploader', function () {
+      for (const found of [true, false]) {
+        assert.deepStrictEqual(loaderControlsFor(PATH_FLEXSPIN, true, 'spin', found), all);
+        assert.deepStrictEqual(loaderControlsFor(PATH_FLEXSPIN, true, 'spin2', found), all);
+        assert.deepStrictEqual(loaderControlsFor(PATH_FLEXSPIN, true, 'pasm', found), all);
+        assert.deepStrictEqual(loaderControlsFor(PATH_FLEXSPIN, true, 'other', found), none);
+      }
+    });
+
+    it('should show nothing when the selected compiler is not installed', function () {
+      for (const id of [PATH_FLEXSPIN, PATH_PNUTS, PATH_PNUT_TS, undefined]) {
+        for (const kind of kinds) {
+          assert.deepStrictEqual(loaderControlsFor(id, false, kind, true), none);
+        }
+      }
+    });
+
+    it('should show all controls for .spin2 under pnuts and pnut-ts, with or without proploader', function () {
+      for (const id of [PATH_PNUTS, PATH_PNUT_TS, PATH_PNUT]) {
+        assert.deepStrictEqual(loaderControlsFor(id, true, 'spin2', true), all);
+        assert.deepStrictEqual(loaderControlsFor(id, true, 'spin2', false), all);
+      }
+    });
+
+    it('should hide debug and show download and PropPlug for .spin under pnuts when proploader was found', function () {
+      assert.deepStrictEqual(loaderControlsFor(PATH_PNUTS, true, 'spin', true), { debug: false, download: true, propPlug: true });
+    });
+
+    it('should show no control for .spin under pnuts when proploader was not found', function () {
+      assert.deepStrictEqual(loaderControlsFor(PATH_PNUTS, true, 'spin', false), none);
+    });
+
+    it('should show no control for .p2asm under pnuts', function () {
+      assert.deepStrictEqual(loaderControlsFor(PATH_PNUTS, true, 'pasm', true), none);
+    });
+
+    it('should show no control for .spin or .p2asm under pnut-ts, even with proploader', function () {
+      assert.deepStrictEqual(loaderControlsFor(PATH_PNUT_TS, true, 'spin', true), none);
+      assert.deepStrictEqual(loaderControlsFor(PATH_PNUT_TS, true, 'pasm', true), none);
+    });
+
+    it('should show no control for a file that is not Spin or Pasm, under any compiler', function () {
+      for (const id of [PATH_PNUTS, PATH_PNUT_TS, PATH_PNUT, undefined]) {
+        assert.deepStrictEqual(loaderControlsFor(id, true, 'other', true), none, `compiler ${id}`);
+      }
     });
   });
 
