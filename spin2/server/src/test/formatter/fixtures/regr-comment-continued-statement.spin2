@@ -53,8 +53,8 @@ PRI too_narrow_tail(x) | a
     total := a
 
 PRI backtick_brace(x)
-' a { inside a backtick debug string is not a comment (kept last: the parser once
-' took it for one running to the next }, and skipped every line up to there)
+' { } inside backtick debug text is text the compiler stores, not a comment, so it
+' must come through formatting unchanged (an unclosed { there does not compile)
     if x
-        debug(`term t pos 1 { left)
+        debug(`term t pos 1 { left })
     total := 4
