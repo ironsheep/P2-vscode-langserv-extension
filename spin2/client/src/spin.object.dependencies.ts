@@ -8,8 +8,9 @@
 
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { isSpinFile } from './spin.vscode.utils';
+import { isSpinFile, spinFileExists } from './spin.vscode.utils';
 import { replaceSpinExtension } from './spin.code.utils';
+import { resolveTopLevelInFolder } from './spin.toolChain.rules';
 import { LanguageClient } from 'vscode-languageclient/node';
 
 const CALLED_INTERNALLY: boolean = true; // refresh() called by code, not button press
@@ -166,11 +167,22 @@ export class ObjectTreeProvider implements vscode.TreeDataProvider<Dependency> {
     }
     this._logMessage(`+ (DBG) ObjDep: fixedTopFileBaseName=[${tmpTopFileBaseName}]`);
     if (tmpTopFileBaseName) {
-      const fileBasename = this._filenameWithSpinFileType(tmpTopFileBaseName);
-      const tmpTopLevelFSpec = path.join(this.rootPath, fileBasename);
-      topFileChanged = this.fixedTopLevelFSpec != tmpTopLevelFSpec || this.bFixHierToTopLevel == false;
-      this.bFixHierToTopLevel = true;
-      this.fixedTopLevelFSpec = tmpTopLevelFSpec;
+      // resolve in the folder the build uses: the active Spin file's folder, else the workspace root
+      const activeSpinFSpec: string = this._getActiveSpinFile();
+      const buildFolder: string = activeSpinFSpec.length > 0 ? path.dirname(activeSpinFSpec) : this._workspaceRootPath();
+      const resolution = resolveTopLevelInFolder(tmpTopFileBaseName, buildFolder, spinFileExists);
+      if (resolution.ok) {
+        const tmpTopLevelFSpec = path.resolve(buildFolder, resolution.fileName);
+        topFileChanged = this.fixedTopLevelFSpec != tmpTopLevelFSpec || this.bFixHierToTopLevel == false;
+        this.bFixHierToTopLevel = true;
+        this.fixedTopLevelFSpec = tmpTopLevelFSpec;
+      } else {
+        // refused: log why and fall back to the active file, as with no top-level file
+        this._logMessage(`+ (DBG) ObjDep: topLevel refused: ${resolution.reason}`);
+        topFileChanged = this.bFixHierToTopLevel == true;
+        this.bFixHierToTopLevel = false;
+        this.fixedTopLevelFSpec = '';
+      }
     }
     return topFileChanged;
   }
@@ -305,6 +317,12 @@ export class ObjectTreeProvider implements vscode.TreeDataProvider<Dependency> {
     this._logMessage(`+==+ (DBG) ObjDep: activeEditorChanged(${invokeType})`);
     const initialViewEnabledState: boolean = this.viewEnabledState;
     const topChanged: boolean = this._loadConfigWithTopFileInfo();
+    if (topChanged && this.bFixHierToTopLevel) {
+      // the top-level file now resolves to a different file: show that file's tree
+      this.topLevelFSpec = this.fixedTopLevelFSpec;
+      this.topLevelFName = path.basename(this.topLevelFSpec);
+      this.rootPath = path.dirname(this.topLevelFSpec);
+    }
     const haveActiveEditor: boolean = vscode.window.activeTextEditor !== undefined ? true : false;
     let editedFileNameChanged: boolean = false;
     let haveSpinFile: boolean = false;
@@ -380,9 +398,8 @@ export class ObjectTreeProvider implements vscode.TreeDataProvider<Dependency> {
     return desiredState;
   }
 
-  private _filenameWithSpinFileType(filename: string): string {
-    const bHasFileType: boolean = isSpinFile(filename) ? true : false;
-    return bHasFileType ? filename : filename + '.spin2';
+  private _workspaceRootPath(): string {
+    return vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders.length > 0 ? vscode.workspace.workspaceFolders[0].uri.fsPath : '';
   }
 
   private _getActiveSpinFile(): string {

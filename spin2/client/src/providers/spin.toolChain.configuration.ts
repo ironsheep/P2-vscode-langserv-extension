@@ -23,7 +23,8 @@ const loadToolchainConfiguration = () => {
 
   const topLevel: string | undefined = normalizeString(vscode.workspace.getConfiguration().get('topLevel'));
   const fNameTopLevel: string | undefined = normalizeString(vscode.workspace.getConfiguration().get('spin2.fNameTopLevel'));
-  const topFilename = topLevel !== undefined ? `${topLevel}.spin2` : fNameTopLevel;
+  // the topLevel name as the user wrote it: each reader resolves the extension where it is used
+  const topFilename = topLevel !== undefined ? topLevel : fNameTopLevel;
 
   const selectedPropPlug: string | undefined = normalizeStringConfigValue(toolchainConfig, 'propPlug.selected');
   const deviceNodesFound = {};

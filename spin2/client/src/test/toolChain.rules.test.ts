@@ -21,8 +21,13 @@ import {
   PATH_PNUTS,
   PATH_PROPLOADER,
   pnutBinaryName,
+  resolveTopLevelInFolder,
+  resolveTopLevelName,
   validCompilerIDs
 } from '../spin.toolChain.rules';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { platformExeName } from '../fileUtils';
 
 describe('Toolchain rules module', function () {
@@ -301,6 +306,128 @@ describe('Toolchain rules module', function () {
 
     it('should give pnuts.exe on Windows', function () {
       assert.strictEqual(nameOn('win32'), 'pnuts.exe');
+    });
+  });
+
+  describe('topLevel resolution', function () {
+    const found = (fileName: string) => ({ ok: true, fileName, reason: '' });
+    const eitherExists: boolean[][] = [
+      [false, false],
+      [true, false],
+      [false, true],
+      [true, true]
+    ];
+
+    it('should use a .spin name as given whatever exists', function () {
+      for (const [spinExists, spin2Exists] of eitherExists) {
+        assert.deepStrictEqual(resolveTopLevelName('blink.spin', spinExists, spin2Exists), found('blink.spin'));
+      }
+    });
+
+    it('should use a .SPIN2 name as given, keeping its case, whatever exists', function () {
+      for (const [spinExists, spin2Exists] of eitherExists) {
+        assert.deepStrictEqual(resolveTopLevelName('blink.SPIN2', spinExists, spin2Exists), found('blink.SPIN2'));
+      }
+    });
+
+    it('should give name.spin for a bare name when only .spin exists', function () {
+      assert.deepStrictEqual(resolveTopLevelName('blink', true, false), found('blink.spin'));
+    });
+
+    it('should give name.spin2 for a bare name when only .spin2 exists', function () {
+      assert.deepStrictEqual(resolveTopLevelName('blink', false, true), found('blink.spin2'));
+    });
+
+    it('should treat a name that ends in spin without the dot as bare', function () {
+      assert.deepStrictEqual(resolveTopLevelName('myspin', false, true), found('myspin.spin2'));
+      assert.deepStrictEqual(resolveTopLevelName('blinkspin2', true, false), found('blinkspin2.spin'));
+    });
+
+    it('should refuse a bare name when both exist, naming both files and asking for the extension', function () {
+      const result = resolveTopLevelName('blink', true, true, '/proj');
+      assert.strictEqual(result.ok, false);
+      if (!result.ok) {
+        assert.ok(result.reason.includes('blink.spin '), result.reason);
+        assert.ok(result.reason.includes('blink.spin2'), result.reason);
+        assert.ok(result.reason.includes('Add the extension'), result.reason);
+        assert.ok(result.reason.includes('/proj'), result.reason);
+      }
+    });
+
+    it('should refuse a bare name when neither exists, saying it was not found in the folder', function () {
+      const result = resolveTopLevelName('blink', false, false, '/proj');
+      assert.strictEqual(result.ok, false);
+      if (!result.ok) {
+        assert.ok(result.reason.includes('was not found in /proj'), result.reason);
+      }
+    });
+
+    describe('in a folder', function () {
+      let folder: string;
+      const exists = (fileFSpec: string): boolean => fs.existsSync(fileFSpec);
+
+      beforeEach(function () {
+        folder = fs.mkdtempSync(path.join(os.tmpdir(), 'spin2-toplevel-'));
+      });
+
+      afterEach(function () {
+        fs.rmSync(folder, { recursive: true, force: true });
+      });
+
+      it('should give name.spin when only that file is in the folder', function () {
+        fs.writeFileSync(path.join(folder, 'blink.spin'), '');
+        assert.deepStrictEqual(resolveTopLevelInFolder('blink', folder, exists), found('blink.spin'));
+      });
+
+      it('should look for an absolute bare name where it points, not inside the folder', function () {
+        fs.writeFileSync(path.join(folder, 'blink.spin2'), '');
+        const elsewhere: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spin2-toplevel-other-'));
+        try {
+          const absoluteName: string = path.join(folder, 'blink');
+          assert.deepStrictEqual(resolveTopLevelInFolder(absoluteName, elsewhere, exists), found(`${absoluteName}.spin2`));
+        } finally {
+          fs.rmSync(elsewhere, { recursive: true, force: true });
+        }
+      });
+
+      it('should give name.spin2 when only that file is in the folder', function () {
+        fs.writeFileSync(path.join(folder, 'blink.spin2'), '');
+        assert.deepStrictEqual(resolveTopLevelInFolder('blink', folder, exists), found('blink.spin2'));
+      });
+
+      it('should refuse when both files are in the folder', function () {
+        fs.writeFileSync(path.join(folder, 'blink.spin'), '');
+        fs.writeFileSync(path.join(folder, 'blink.spin2'), '');
+        assert.strictEqual(resolveTopLevelInFolder('blink', folder, exists).ok, false);
+      });
+
+      it('should refuse when neither file is in the folder, naming the folder', function () {
+        const result = resolveTopLevelInFolder('blink', folder, exists);
+        assert.strictEqual(result.ok, false);
+        if (!result.ok) {
+          assert.ok(result.reason.includes(folder), result.reason);
+        }
+      });
+
+      it('should look only in the given folder', function () {
+        const other = fs.mkdtempSync(path.join(os.tmpdir(), 'spin2-toplevel-'));
+        try {
+          fs.writeFileSync(path.join(other, 'blink.spin2'), '');
+          assert.strictEqual(resolveTopLevelInFolder('blink', folder, exists).ok, false);
+        } finally {
+          fs.rmSync(other, { recursive: true, force: true });
+        }
+      });
+
+      it('should use a name with an extension as given without asking whether it exists', function () {
+        let asked = 0;
+        const result = resolveTopLevelInFolder('blink.spin', folder, () => {
+          asked++;
+          return false;
+        });
+        assert.deepStrictEqual(result, found('blink.spin'));
+        assert.strictEqual(asked, 0);
+      });
     });
   });
 });

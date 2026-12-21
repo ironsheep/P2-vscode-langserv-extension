@@ -121,6 +121,11 @@ export function existingSpin1File(filename: string): string | undefined {
   return desiredName;
 }
 
+// True when a .spin or .spin2 file at this path exists
+export function spinFileExists(fileFSpec: string): boolean {
+  return isSpin1File(fileFSpec) ? existingSpin1File(fileFSpec) !== undefined : existingSpin2File(fileFSpec) !== undefined;
+}
+
 function filenameHasExtension(filename: string): boolean {
   const foundExtStatus: boolean = path.extname(filename).length > 0 ? true : false;
   return foundExtStatus;

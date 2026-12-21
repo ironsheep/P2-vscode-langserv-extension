@@ -25,6 +25,7 @@ import { createStatusBarInsertModeItem, updateStatusBarInsertModeItem } from './
 import {
   activeSpin1or2Filespec,
   findDebugBaud,
+  spinFileExists,
   isSpin2Document,
   isSpin1File,
   isSpin2File,
@@ -58,6 +59,8 @@ import {
   PATH_PNUTS,
   isPnutsCompilerName,
   pnutBinaryName,
+  resolveTopLevelInFolder,
+  TopLevelResolution,
   validCompilerIDs
 } from './spin.toolChain.rules';
 import { eResetType, reloadToolchainConfiguration, toolchainConfiguration } from './providers/spin.toolChain.configuration';
@@ -1902,8 +1905,11 @@ async function ensureIsGoodCompilerSelection(): Promise<boolean> {
   } else {
     // good compiler, let's see if our source file will work for this compiler
     const spin1or2Filename: string | undefined = getActiveSourceFilename();
+    const topResolution: TopLevelResolution | undefined = resolveTopFilename();
     let errorMsg: string = '';
-    if (spin1or2Filename === undefined) {
+    if (topResolution !== undefined && !topResolution.ok) {
+      errorMsg = topResolution.reason;
+    } else if (spin1or2Filename === undefined) {
       // this should never happen with our package.json guards in place on when statements
       errorMsg = `INTERNAL ERROR: source filename is not defined!`;
     } else {
@@ -1939,14 +1945,27 @@ function getActiveSourceDirectory(currFspec?: string): string | undefined {
   return undefined;
 }
 
-function getActiveSourceFilename(): string | undefined {
-  let fileBaseName: string | undefined = toolchainConfiguration.topFilename;
-  //logExtensionMessage(`* getActiveSourceFilename() - top-fileBaseName=[${fileBaseName}]`);
-  // if no fileBaseName, try to get it from the active file
-  if (fileBaseName === undefined || fileBaseName.length == 0) {
-    fileBaseName = activeSpin1or2Filespec();
-    //logExtensionMessage(`* getActiveSourceFilename() - active-fileBaseName=[${fileBaseName}]`);
+// Resolve the topLevel setting to a file name in the folder the build uses (the active file's folder, else the workspace root).
+// Undefined when no top-level file is set; a refusal says why the name cannot be used.
+function resolveTopFilename(): TopLevelResolution | undefined {
+  const topName: string | undefined = toolchainConfiguration.topFilename;
+  if (topName === undefined || topName.length == 0) {
+    return undefined;
   }
+  const workspaceRoot: string | undefined =
+    vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders.length > 0 ? vscode.workspace.workspaceFolders[0].uri.fsPath : undefined;
+  const folder: string = getActiveSourceDirectory() ?? workspaceRoot ?? '';
+  return resolveTopLevelInFolder(topName, folder, spinFileExists);
+}
+
+// The file name the build uses: the resolved top-level file, else the active file. Undefined when the top-level name is refused.
+function getActiveSourceFilename(): string | undefined {
+  const topResolution: TopLevelResolution | undefined = resolveTopFilename();
+  if (topResolution !== undefined) {
+    return topResolution.ok ? path.basename(topResolution.fileName) : undefined;
+  }
+  // if no top-level name, try to get it from the active file
+  let fileBaseName: string | undefined = activeSpin1or2Filespec();
   if (fileBaseName !== undefined) {
     fileBaseName = path.basename(fileBaseName);
   }
@@ -1994,9 +2013,14 @@ async function writeToolchainBinaryFnameVariable(callerID: string, forceUpdate: 
     logExtensionMessage(`* writeToolchainBinFnameVariable(${callerID}, force=(${forceUpdate}${overrideFSpec}) - ENTRY`);
     if (runtimeSettingChangeInProgress == false || forceUpdate == true) {
       // spin2.fNameTopLevel WAS topLevel
-      // get old, if present
-      let fileBaseName: string | undefined = toolchainConfiguration.topFilename;
-      // if present write as new else write undefined
+      const topResolution: TopLevelResolution | undefined = resolveTopFilename();
+      if (topResolution !== undefined && !topResolution.ok) {
+        // a refused top-level name writes no build settings
+        logExtensionMessage(`* writeToolchainBinFnameVariable(${callerID}) top-level refused: ${topResolution.reason}`);
+        return;
+      }
+      // the resolved top-level name, if present, is written as new else write undefined
+      let fileBaseName: string | undefined = topResolution?.fileName;
       await updateRuntimeConfig('spin2.fNameTopLevel', fileBaseName);
       // if no fileBaseName, try to get it from the current file
       if (fileBaseName === undefined || fileBaseName.length == 0) {
@@ -2028,9 +2052,9 @@ async function writeToolchainBinaryFnameVariable(callerID: string, forceUpdate: 
 
         const selectedCompilerId: string | undefined = toolchainConfiguration.selectedCompilerID;
         const writeToFlash: boolean = toolchainConfiguration.writeFlashEnabled;
-        const activeSpin1or2Filename: string | undefined = getActiveSourceFilename();
-        logExtensionMessage(`* wrToolchainBuildVariables(${callerID}) ACTIVEfn=[${activeSpin1or2Filename}]`);
-        const haveP2: boolean = activeSpin1or2Filename !== undefined && isSpin2File(activeSpin1or2Filename);
+        // the chip comes from the same name the binary is named from
+        const haveP2: boolean = isSpin2File(fileBaseName);
+        logExtensionMessage(`* wtbf(${callerID}) fileBaseName=[${fileBaseName}] haveP2=(${haveP2})`);
         if (cachedIsCompilerInstalled && selectedCompilerId === PATH_FLEXSPIN) {
           // -----------------------------------------------------------
           // flexProp toolset has compiler, loadP2, and flashBinary
@@ -2083,6 +2107,13 @@ async function writeToolchainBuildVariables(callerID: string, forceUpdate?: bool
   if (toolchainConfiguration.advancedToolChainEnabled) {
     const selectedCompilerId: string | undefined = toolchainConfiguration.selectedCompilerID;
     logExtensionMessage(`* wrToolchainBuildVariables(${callerID}) cmpId=[${selectedCompilerId}] - ENTRY`);
+
+    const topResolution: TopLevelResolution | undefined = resolveTopFilename();
+    if (topResolution !== undefined && !topResolution.ok) {
+      // a refused top-level name writes no build settings
+      logExtensionMessage(`* wrToolchainBuildVariables(${callerID}) top-level refused: ${topResolution.reason} - EXIT`);
+      return;
+    }
 
     let overrideFileName: string | undefined = currFspec;
     if (forceUpdate === undefined && currFspec === undefined) {
