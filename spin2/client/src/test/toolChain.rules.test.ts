@@ -7,15 +7,20 @@
 import * as assert from 'assert';
 import {
   buildCompilersFound,
+  buildPnutOptions,
   canBuildP1,
+  chooseP1Loader,
   isPnutsCompilerName,
   LoaderFileKind,
   loaderControlsFor,
   PATH_FLEXSPIN,
+  PATH_LOADP2,
   PATH_PNUT,
   PATH_PNUT_TERM_TS,
   PATH_PNUT_TS,
   PATH_PNUTS,
+  PATH_PROPLOADER,
+  pnutBinaryName,
   validCompilerIDs
 } from '../spin.toolChain.rules';
 import { platformExeName } from '../fileUtils';
@@ -183,6 +188,94 @@ describe('Toolchain rules module', function () {
       for (const id of [PATH_PNUTS, PATH_PNUT_TS, PATH_PNUT, undefined]) {
         assert.deepStrictEqual(loaderControlsFor(id, true, 'other', true), none, `compiler ${id}`);
       }
+    });
+  });
+
+  describe('buildPnutOptions', function () {
+    const pairs = ['-I', '/lib/a', '-I', '/lib/b'];
+
+    it('should give -d, -l, then the include pairs on P2 with debug and listing', function () {
+      assert.deepStrictEqual(buildPnutOptions(true, true, true, pairs), ['-d', '-l', '-I', '/lib/a', '-I', '/lib/b']);
+    });
+
+    it('should give no options on P2 with nothing asked', function () {
+      assert.deepStrictEqual(buildPnutOptions(true, false, false, []), []);
+    });
+
+    it('should give only the include pairs on P2 plain', function () {
+      assert.deepStrictEqual(buildPnutOptions(true, false, false, pairs), pairs);
+    });
+
+    it('should give -d alone on P2 with debug only', function () {
+      assert.deepStrictEqual(buildPnutOptions(true, true, false, []), ['-d']);
+    });
+
+    it('should give -l alone on P2 with listing only', function () {
+      assert.deepStrictEqual(buildPnutOptions(true, false, true, []), ['-l']);
+    });
+
+    it('should never give -d on P1, even when debug is asked', function () {
+      assert.deepStrictEqual(buildPnutOptions(false, true, false, []), []);
+      assert.deepStrictEqual(buildPnutOptions(false, true, true, pairs), ['-l', '-I', '/lib/a', '-I', '/lib/b']);
+      assert.ok(!buildPnutOptions(false, true, true, pairs).includes('-d'));
+    });
+
+    it('should not change the include pairs it is given', function () {
+      const given = ['-I', '/x'];
+      buildPnutOptions(true, true, true, given);
+      assert.deepStrictEqual(given, ['-I', '/x']);
+    });
+
+    describe('pnut-ts options, exactly as the build wrote them before the builder existed', function () {
+      // The list pnut-ts has always been given on P2: -d if debug, -l if listing, then the -I pairs.
+      const cases: { debug: boolean; listing: boolean; includes: string[]; expected: string[] }[] = [
+        { debug: false, listing: false, includes: [], expected: [] },
+        { debug: true, listing: false, includes: [], expected: ['-d'] },
+        { debug: false, listing: true, includes: [], expected: ['-l'] },
+        { debug: true, listing: true, includes: [], expected: ['-d', '-l'] },
+        { debug: false, listing: false, includes: ['-I', '/a'], expected: ['-I', '/a'] },
+        { debug: true, listing: false, includes: ['-I', '/a'], expected: ['-d', '-I', '/a'] },
+        { debug: false, listing: true, includes: ['-I', '/a', '-I', '/b'], expected: ['-l', '-I', '/a', '-I', '/b'] },
+        { debug: true, listing: true, includes: ['-I', '/a', '-I', '/b'], expected: ['-d', '-l', '-I', '/a', '-I', '/b'] }
+      ];
+      for (const c of cases) {
+        it(`should give ${JSON.stringify(c.expected)} for debug=${c.debug} listing=${c.listing} includes=${c.includes.length / 2}`, function () {
+          assert.deepStrictEqual(buildPnutOptions(true, c.debug, c.listing, c.includes), c.expected);
+        });
+      }
+    });
+  });
+
+  describe('pnutBinaryName', function () {
+    it('should turn x.spin2 into x.bin on P2', function () {
+      assert.strictEqual(pnutBinaryName('x.spin2', true), 'x.bin');
+    });
+
+    it('should turn x.spin into x.binary on P1', function () {
+      assert.strictEqual(pnutBinaryName('x.spin', false), 'x.binary');
+    });
+
+    it('should keep a dotted base name', function () {
+      assert.strictEqual(pnutBinaryName('my.top.spin2', true), 'my.top.bin');
+    });
+
+    it('should give undefined for a name with no Spin extension', function () {
+      assert.strictEqual(pnutBinaryName('x.txt', true), undefined);
+    });
+  });
+
+  describe('chooseP1Loader', function () {
+    it('should choose proploader when it was discovered', function () {
+      assert.strictEqual(chooseP1Loader({ [PATH_PROPLOADER]: '/opt/flexprop/bin/proploader' }), '/opt/flexprop/bin/proploader');
+    });
+
+    it('should choose none when proploader was not discovered', function () {
+      assert.strictEqual(chooseP1Loader({}), undefined);
+      assert.strictEqual(chooseP1Loader({ [PATH_LOADP2]: '/opt/flexprop/bin/loadp2', [PATH_PNUTS]: '/usr/local/bin/pnuts' }), undefined);
+    });
+
+    it('should choose none when the proploader path is empty', function () {
+      assert.strictEqual(chooseP1Loader({ [PATH_PROPLOADER]: '' }), undefined);
     });
   });
 

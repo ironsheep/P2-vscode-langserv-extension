@@ -41,7 +41,9 @@ import { createStatusBarPropPlugItem, updateStatusBarPropPlugItem } from './prov
 import { createStatusBarTabIndentItem, updateStatusBarTabIndentItem, profileDisplayName } from './providers/spin.tabIndent.statusBarItem';
 import {
   buildCompilersFound,
+  buildPnutOptions,
   canBuildP1,
+  chooseP1Loader,
   DiscoveredCompiler,
   LoaderControls,
   loaderControlsFor,
@@ -55,6 +57,7 @@ import {
   PATH_PNUT_TERM_TS,
   PATH_PNUTS,
   isPnutsCompilerName,
+  pnutBinaryName,
   validCompilerIDs
 } from './spin.toolChain.rules';
 import { eResetType, reloadToolchainConfiguration, toolchainConfiguration } from './providers/spin.toolChain.configuration';
@@ -1682,7 +1685,7 @@ function loaderControlsForDocument(textDocument: vscode.TextDocument, selectedCo
   } else if (isSpinOrPasmDocument(textDocument)) {
     fileKind = 'pasm';
   }
-  const proploaderFound: boolean = toolchainConfiguration.toolPaths[PATH_PROPLOADER] !== undefined;
+  const proploaderFound: boolean = chooseP1Loader(toolchainConfiguration.toolPaths) !== undefined;
   return loaderControlsFor(selectedCompilerId, cachedIsCompilerInstalled, fileKind, proploaderFound);
 }
 
@@ -2041,7 +2044,7 @@ async function writeToolchainBinaryFnameVariable(callerID: string, forceUpdate: 
             const loaderBinFSpec: string = toolchainConfiguration.toolPaths[PATH_LOADER_BIN];
             flexBinaryFile = `@0=${loaderBinFSpec},$8000+${flexBinaryFile}`;
           }
-          // for pnut-ts we use the source name with a .binary suffix
+          // for FlexSpin we use the source name with a .binary suffix
           await updateRuntimeConfig('spin2.optionsBinaryFname', flexBinaryFile);
         } else if (cachedIsCompilerInstalled && selectedCompilerId === PATH_PNUT && haveP2) {
           // -----------------------------------------------------------
@@ -2054,7 +2057,12 @@ async function writeToolchainBinaryFnameVariable(callerID: string, forceUpdate: 
           // pnut-ts only has the compiler (loader is built-into PNut-Term-TS)
           //
           // for pnut-ts we use the source name with a .bin suffix
-          await updateRuntimeConfig('spin2.optionsBinaryFname', replaceSpinExtension(fileBaseName, '.bin') ?? fileBaseName);
+          await updateRuntimeConfig('spin2.optionsBinaryFname', pnutBinaryName(fileBaseName, haveP2) ?? fileBaseName);
+        } else if (cachedIsCompilerInstalled && selectedCompilerId === PATH_PNUTS) {
+          // -----------------------------------------------------------
+          // pnuts builds both chips: the source name with a .bin suffix on P2, a .binary suffix on P1
+          //
+          await updateRuntimeConfig('spin2.optionsBinaryFname', pnutBinaryName(fileBaseName, haveP2) ?? fileBaseName);
         } else {
           // no selected spin2 file, just clear the value
           await updateRuntimeConfig('spin2.optionsBinaryFname', undefined);
@@ -2160,9 +2168,6 @@ async function writeToolchainBuildVariables(callerID: string, forceUpdate?: bool
       const flexDebugOption: string = compilingDebug ? `${flexDebugSwitch}` : '';
       const flexBuildOptions: string[] = [];
       //
-      // we are working to keep the options list as 4 our less options!
-      //  this is a limit when sending to user-tasks for now
-      //
       // it's one of the three following!
       let compileSglLtrOptions: string = ''; // verbose for time being....
       if (haveP2) {
@@ -2214,45 +2219,45 @@ async function writeToolchainBuildVariables(callerID: string, forceUpdate?: bool
       await updateRuntimeConfig('spin2.fSpecCompiler', compilerFSpec);
 
       // build compiler switches
-      // this is -d -O -l, etc.
-      const buildOptions: string[] = [];
-      if (compilingDebug) {
-        buildOptions.push('-d');
-      }
-      if (lstOutputEnabled) {
-        buildOptions.push('-l');
-      }
-      // Add include directory flags for the current file's folder
-      const pnutTsIncludeFlags = getIncludeDirFlags(activeSpin1or2Filespec());
-      buildOptions.push(...pnutTsIncludeFlags);
+      // this is -d -l, etc.
+      const buildOptions: string[] = buildPnutOptions(haveP2, compilingDebug, lstOutputEnabled, getIncludeDirFlags(activeSpin1or2Filespec()));
       await updateRuntimeConfig('spin2.optionsBuild', buildOptions);
 
-      const useLoadP2ForP2: boolean = toolchainConfiguration.forceLoadP2Use;
+      await writePnutP2LoaderSettings(writeToFlash, loadSerialPort);
+      //
+    } else if (cachedIsCompilerInstalled && selectedCompilerId === PATH_PNUTS) {
+      // -----------------------------------------------------------
+      // pnuts Compiler builds P2 and P1 files
+      //
+      const compilerFSpec: string = toolchainConfiguration.toolPaths[PATH_PNUTS];
+      await updateRuntimeConfig('spin2.fSpecCompiler', compilerFSpec);
 
-      if (useLoadP2ForP2) {
+      // build compiler switches
+      // this is -d -l, etc. (P1 never gets -d)
+      const buildOptions: string[] = buildPnutOptions(haveP2, compilingDebug, lstOutputEnabled, getIncludeDirFlags(activeSpin1or2Filespec()));
+      await updateRuntimeConfig('spin2.optionsBuild', buildOptions);
+
+      if (haveP2) {
         // -----------------------------------------------------------
-        // pnut-ts Compiler, use flexProp toolset loadP2, and flashBinary (user override)
+        // P2 download is the same as for pnut-ts
         //
-        const loaderBinFSpec: string | undefined = toolchainConfiguration.toolPaths[PATH_LOADER_BIN];
-        await updateRuntimeConfig('spin2.fSpecFlashBinary', loaderBinFSpec);
-        // build loader FileSpec
-        const useOnlyP2: boolean = true;
-        const loaderFSpec: string = buildLoaderFSpec(useOnlyP2, useProploaderForP2, useLoadP2ForP2);
-        await updateRuntimeConfig('spin2.fSpecLoader', loaderFSpec);
-        // build loader switches
-        const loaderOptions: string[] = await buildLoaderSwitches(useOnlyP2, writeToFlash, loadSerialPort);
-        await updateRuntimeConfig('spin2.optionsLoader', loaderOptions);
+        await writePnutP2LoaderSettings(writeToFlash, loadSerialPort);
       } else {
-        // -----------------------------------------------------------
-        // pnut-ts Compiler, use PNut-Term-TS as loader (default)
-        //
-        const loaderFSpec: string = toolchainConfiguration.toolPaths[PATH_PNUT_TERM_TS];
-        await updateRuntimeConfig('spin2.fSpecLoader', loaderFSpec);
-        // build loader switches for pnut-term-ts
-        const loaderOptions: string[] = await buildPnutTermTsSwitches(writeToFlash, loadSerialPort);
-        await updateRuntimeConfig('spin2.optionsLoader', loaderOptions);
-        // flash loader binary not used (pnut-term-ts handles flash internally)
-        await updateRuntimeConfig('spin2.fSpecFlashBinary', undefined);
+        const p1LoaderFSpec: string | undefined = chooseP1Loader(toolchainConfiguration.toolPaths);
+        if (p1LoaderFSpec !== undefined) {
+          // -----------------------------------------------------------
+          // P1 download with proploader (no flash loader binary on P1)
+          //
+          await updateRuntimeConfig('spin2.fSpecFlashBinary', undefined);
+          await updateRuntimeConfig('spin2.fSpecLoader', p1LoaderFSpec);
+          const loaderOptions: string[] = await buildLoaderSwitches(false, writeToFlash, loadSerialPort);
+          await updateRuntimeConfig('spin2.optionsLoader', loaderOptions);
+        } else {
+          logExtensionMessage(`* pnuts P1 build: proploader was not found, so there is no P1 downloader; loader settings cleared`);
+          await updateRuntimeConfig('spin2.fSpecFlashBinary', undefined);
+          await updateRuntimeConfig('spin2.fSpecLoader', undefined);
+          await updateRuntimeConfig('spin2.optionsLoader', undefined);
+        }
       }
       //
     } else {
@@ -2268,6 +2273,37 @@ async function writeToolchainBuildVariables(callerID: string, forceUpdate?: bool
     logExtensionMessage(`* wrToolchainBuildVariables(${callerID}) cmpId=[${selectedCompilerId}] - EXIT`);
   } else {
     logExtensionMessage(`* SKIP writeToolchainBuildVariables() NOT ENABLED - EXIT`);
+  }
+}
+
+// P2 download settings shared by pnut-ts and pnuts: PNut-Term-TS by default, or loadp2 when forced
+async function writePnutP2LoaderSettings(writeToFlash: boolean, loadSerialPort: string): Promise<void> {
+  const useLoadP2ForP2: boolean = toolchainConfiguration.forceLoadP2Use;
+
+  if (useLoadP2ForP2) {
+    // -----------------------------------------------------------
+    // use flexProp toolset loadP2, and flashBinary (user override)
+    //
+    const loaderBinFSpec: string | undefined = toolchainConfiguration.toolPaths[PATH_LOADER_BIN];
+    await updateRuntimeConfig('spin2.fSpecFlashBinary', loaderBinFSpec);
+    // build loader FileSpec
+    const useOnlyP2: boolean = true;
+    const loaderFSpec: string = buildLoaderFSpec(useOnlyP2, useProploaderForP2, useLoadP2ForP2);
+    await updateRuntimeConfig('spin2.fSpecLoader', loaderFSpec);
+    // build loader switches
+    const loaderOptions: string[] = await buildLoaderSwitches(useOnlyP2, writeToFlash, loadSerialPort);
+    await updateRuntimeConfig('spin2.optionsLoader', loaderOptions);
+  } else {
+    // -----------------------------------------------------------
+    // use PNut-Term-TS as loader (default)
+    //
+    const loaderFSpec: string = toolchainConfiguration.toolPaths[PATH_PNUT_TERM_TS];
+    await updateRuntimeConfig('spin2.fSpecLoader', loaderFSpec);
+    // build loader switches for pnut-term-ts
+    const loaderOptions: string[] = await buildPnutTermTsSwitches(writeToFlash, loadSerialPort);
+    await updateRuntimeConfig('spin2.optionsLoader', loaderOptions);
+    // flash loader binary not used (pnut-term-ts handles flash internally)
+    await updateRuntimeConfig('spin2.fSpecFlashBinary', undefined);
   }
 }
 
@@ -2338,9 +2374,6 @@ async function buildLoaderSwitches(haveP2: boolean, writeToFlash: boolean, seria
   const usePSTComptibleTerm: boolean = toolchainConfiguration.termIsPstCompatible;
   const termType: string = usePSTComptibleTerm ? 'T' : 't';
   const loadP2userBaudrate: number = toolchainConfiguration.userBaudrate;
-  //
-  // we are working to keep the options list as 4 our less options!
-  //  this is a limit when sending to user-tasks for now
   //
   //  increase the buffer size to 8192 for P2 due to error message without it
   //  -k seems to have no effect on P2

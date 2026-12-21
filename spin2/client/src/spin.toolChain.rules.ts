@@ -1,6 +1,7 @@
 'use strict';
 
 import * as path from 'path';
+import { replaceSpinExtension } from './spin.code.utils';
 
 // Compiler and tool identifiers. Each ID is the program's name. This module loads without the VS Code host.
 
@@ -71,6 +72,33 @@ export function loaderControlsFor(
     return fileKind === 'spin' ? { debug: false, download: proploaderFound, propPlug: proploaderFound } : none;
   }
   return fileKind === 'other' ? none : all;
+}
+
+// Compiler options shared by pnut-ts and pnuts: -d if debug, -l if listing, then the include pairs as given.
+// P1 has no DEBUG, so a P1 build never gets -d (pnuts refuses it).
+export function buildPnutOptions(isP2: boolean, debug: boolean, listing: boolean, includePairs: string[]): string[] {
+  const options: string[] = [];
+  if (debug && isP2) {
+    options.push('-d');
+  }
+  if (listing) {
+    options.push('-l');
+  }
+  options.push(...includePairs);
+  return options;
+}
+
+// The binary a pnut-ts or pnuts build writes: .bin for a P2 source, .binary for a P1 source.
+// Undefined when the file name has no Spin extension.
+export function pnutBinaryName(sourceFileName: string, isP2: boolean): string | undefined {
+  return replaceSpinExtension(sourceFileName, isP2 ? '.bin' : '.binary');
+}
+
+// The program that downloads a P1 binary built by pnuts: proploader when discovery found it, else none.
+// This is the one place that choice is made.
+export function chooseP1Loader(toolPaths: Record<string, string>): string | undefined {
+  const proploaderFSpec: string | undefined = toolPaths[PATH_PROPLOADER];
+  return proploaderFSpec !== undefined && proploaderFSpec.length > 0 ? proploaderFSpec : undefined;
 }
 
 // True when the file's base name, without a .exe extension, is exactly pnuts or pnut-fusion.
