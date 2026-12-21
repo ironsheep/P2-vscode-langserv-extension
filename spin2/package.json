@@ -734,6 +734,11 @@
             "default": "",
             "description": "Absolute path of the pnut-ts executable"
           },
+          "spinExtension.toolchain.paths.PNutFusion": {
+            "type": "string",
+            "default": "",
+            "description": "Absolute path of the pnuts (PNut-Fusion) executable"
+          },
           "spinExtension.toolchain.paths.PNutTermTs": {
             "type": "string",
             "default": "",

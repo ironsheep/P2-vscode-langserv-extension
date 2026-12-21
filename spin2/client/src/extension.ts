@@ -46,11 +46,9 @@ import {
   PATH_PNUT,
   PATH_PNUT_TS,
   PATH_PNUT_TERM_TS,
-  eResetType,
-  reloadToolchainConfiguration,
-  toolchainConfiguration,
   validCompilerIDs
-} from './providers/spin.toolChain.configuration';
+} from './spin.toolChain.rules';
+import { eResetType, reloadToolchainConfiguration, toolchainConfiguration } from './providers/spin.toolChain.configuration';
 
 let client: LanguageClient;
 

@@ -1,6 +1,6 @@
 'use strict';
 // client/src/spin.code.utils.ts
-import * as vscode from 'vscode';
+import type * as vscode from 'vscode';
 import * as path from 'path';
 
 export enum eParseState {
