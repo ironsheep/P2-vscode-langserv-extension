@@ -14,6 +14,7 @@ import {
   PATH_PNUTS,
   validCompilerIDs
 } from '../spin.toolChain.rules';
+import { platformExeName } from '../fileUtils';
 
 describe('Toolchain rules module', function () {
   it('should load without the VSCode host', function () {
@@ -62,6 +63,31 @@ describe('Toolchain rules module', function () {
       assert.ok(!validCompilerIDs.includes('notacompiler'));
       const list = buildCompilersFound([{ compilerID: 'notacompiler', compilerFSpec: '/usr/local/bin/notacompiler' }]);
       assert.deepStrictEqual(list, {});
+    });
+  });
+
+  describe('platformExeName for pnuts', function () {
+    const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform') as PropertyDescriptor;
+
+    function nameOn(platformName: string): string {
+      Object.defineProperty(process, 'platform', { value: platformName, configurable: true });
+      try {
+        return platformExeName('pnuts');
+      } finally {
+        Object.defineProperty(process, 'platform', realPlatform);
+      }
+    }
+
+    it('should give pnuts on Linux', function () {
+      assert.strictEqual(nameOn('linux'), 'pnuts');
+    });
+
+    it('should give pnuts on macOS', function () {
+      assert.strictEqual(nameOn('darwin'), 'pnuts');
+    });
+
+    it('should give pnuts.exe on Windows', function () {
+      assert.strictEqual(nameOn('win32'), 'pnuts.exe');
     });
   });
 });

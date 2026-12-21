@@ -48,6 +48,7 @@ import {
   PATH_PNUT,
   PATH_PNUT_TS,
   PATH_PNUT_TERM_TS,
+  PATH_PNUTS,
   validCompilerIDs
 } from './spin.toolChain.rules';
 import { eResetType, reloadToolchainConfiguration, toolchainConfiguration } from './providers/spin.toolChain.configuration';
@@ -1116,25 +1117,37 @@ async function locateTools(): Promise<void> {
     // well-known install locations for Windows
     const appFlexProp = path.join(`C:${path.sep}Programs`, 'TotalSpectrum', 'flexprop', 'bin');
     const appPNutTS = path.join(`C:${path.sep}Programs`, 'IronSheepProductions', 'pnut_ts');
+    const appPNutFusion = path.join(`C:${path.sep}Programs`, 'IronSheepProductions', 'pnut_fusion');
     const appPNutTermTS = path.join(`C:${path.sep}Programs`, 'IronSheepProductions', 'pnut_term_ts');
     const appParallax = path.join(`C:${path.sep}Program Files (x86)`, 'Parallax Inc');
     const appPNut = path.join(`${appParallax}`, 'PNut');
-    wellKnownDirs = [appParallax, appPNut, appPNutTS, appPNutTermTS, appFlexProp];
+    wellKnownDirs = [appParallax, appPNut, appPNutTS, appPNutFusion, appPNutTermTS, appFlexProp];
   } else if (isMac()) {
     envPathDirs = envPath.split(':').filter(Boolean);
     // well-known install locations for macOS
     const applicationsFlex = path.join(`${path.sep}Applications`, 'flexprop', 'bin');
     const applicationsUser = path.join('~', 'Applications');
     const applicationsPNutTS = path.join(`${path.sep}Applications`, 'pnut_ts');
+    const applicationsPNutFusion = path.join(`${path.sep}Applications`, 'pnut_fusion');
     const applicationsPNutTermTS = path.join(`${path.sep}Applications`, 'PNut-Term-TS.app', 'Contents', 'Resources', 'bin');
-    wellKnownDirs = [applicationsFlex, applicationsUser, applicationsPNutTS, applicationsPNutTermTS, userBin, userLocalBin, optLocalBin];
+    wellKnownDirs = [
+      applicationsFlex,
+      applicationsUser,
+      applicationsPNutTS,
+      applicationsPNutFusion,
+      applicationsPNutTermTS,
+      userBin,
+      userLocalBin,
+      optLocalBin
+    ];
   } else {
     // assume linux, RPi
     envPathDirs = envPath.split(':').filter(Boolean);
     const optPNutTS = path.join(`${path.sep}opt`, 'pnut_ts');
+    const optPNutFusion = path.join(`${path.sep}opt`, 'pnut_fusion');
     const optPNutTermTS = path.join(`${path.sep}opt`, 'pnut_term_ts', 'bin');
     const optFlexpropBin = path.join(`${path.sep}opt`, 'flexprop', 'bin');
-    wellKnownDirs = [userBin, userLocalBin, optFlexpropBin, optPNutTS, optPNutTermTS];
+    wellKnownDirs = [userBin, userLocalBin, optFlexpropBin, optPNutTS, optPNutFusion, optPNutTermTS];
   }
   // well-known dirs first, then PATH segments as fallback
   let platformPaths: string[] = [...wellKnownDirs, ...envPathDirs];
@@ -1151,6 +1164,7 @@ async function locateTools(): Promise<void> {
   const savedPaths: Record<string, string | undefined> = {
     'pnut_shell.bat': savedToolchain.get<string>('paths.PNut') || undefined,
     'pnut-ts': savedToolchain.get<string>('paths.PNutTs') || undefined,
+    pnuts: savedToolchain.get<string>('paths.PNutFusion') || undefined,
     'pnut-term-ts': savedToolchain.get<string>('paths.PNutTermTs') || undefined,
     flexspin: savedToolchain.get<string>('paths.flexspin') || undefined
   };
@@ -1182,6 +1196,14 @@ async function locateTools(): Promise<void> {
     toolsFound = true;
   }
   await updateConfig('toolchain.paths.PNutTs', pnutTsFSpec, eConfigSection.CS_USER);
+
+  // ---------------
+  //  PNut-Fusion tools
+  const pnutsFSpec: string | undefined = await getSingleLocation('pnuts', platformPaths, savedPaths['pnuts']);
+  if (pnutsFSpec !== undefined) {
+    toolsFound = true;
+  }
+  await updateConfig('toolchain.paths.PNutFusion', pnutsFSpec, eConfigSection.CS_USER);
 
   const pnutTermTsFSpec: string | undefined = await getSingleLocation('pnut-term-ts', platformPaths, savedPaths['pnut-term-ts']);
   if (pnutTermTsFSpec !== undefined) {
@@ -1233,6 +1255,9 @@ async function locateTools(): Promise<void> {
   }
   if (pnutTsFSpec !== undefined) {
     discoveredCompilers.push({ compilerID: PATH_PNUT_TS, compilerFSpec: pnutTsFSpec });
+  }
+  if (pnutsFSpec !== undefined) {
+    discoveredCompilers.push({ compilerID: PATH_PNUTS, compilerFSpec: pnutsFSpec });
   }
   const compilers = buildCompilersFound(discoveredCompilers);
   // record the set of discovered compilers

@@ -53,6 +53,11 @@ export function platformExeName(exeName: string): string {
         searchExeName = `${exeName}.exe`;
       }
       break;
+    case 'pnuts':
+      if (isWindows()) {
+        searchExeName = `${exeName}.exe`;
+      }
+      break;
     case 'pnut-term-ts':
       if (isWindows()) {
         searchExeName = `${exeName}.exe`;
